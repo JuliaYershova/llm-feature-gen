@@ -883,3 +883,22 @@ def test_local_provider_passes_the_whisper_device_setting_on(
 
     assert local_mod.LocalProvider().transcribe_audio("audio.wav") == "ok"
     assert captured["settings"] == expected
+
+
+def test_local_provider_extract_json_handles_brackets_and_braces_in_prose(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: "client")
+    provider = local_mod.LocalProvider(max_retries=1)
+
+    assert provider._extract_json('[Note] {"topic": "billing", "tags": ["a"]}') == {
+        "topic": "billing",
+        "tags": ["a"],
+    }
+    assert provider._extract_json('{note} [{"feature": "topic"}]') == [{"feature": "topic"}]
+    assert provider._extract_json('Result: {"a": 1} (extra })') == {"a": 1}
+    assert provider._extract_json('[Note] {not valid json}') is None
+
+    client, _ = make_chat_client(['[Note] {"topic": "billing"}'])
+    provider.client = client
+    assert provider._chat_json(
+        "m", "system", [{"type": "text", "text": "u"}], json_mode=True
+    ) == {"topic": "billing"}

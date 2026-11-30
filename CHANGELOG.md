@@ -56,6 +56,7 @@ All notable changes to this project will be documented in this file.
 - The last example cell of the benchmark notebook no longer fails with a `KeyError` on runs with other discovered feature names: it now picks the feature that says most about the class from the run itself (#107).
 - Video key-frame selection is reproducible: K-Means now starts from a fixed OpenCV seed, so the same clip gives the same frames on every run and regardless of which clips were processed before it (#110).
 - The UCF-101 part of the benchmark notebook no longer lets clips of one recording fall on both sides of a split: the discovery and evaluation samples are drawn by recording (`gNN` in the file name), and the video cross-validation uses `StratifiedGroupKFold` on the same grouping for ours and the baseline. The other modalities are split as before. The benchmark was re-run with this notebook for qwen3-vl:32b-instruct and qwen3.8:27b, and `benchmarks/results/` now holds these two runs, each with a `selection.txt` that lists the drawn files and a `video_folds.csv` that records the grouped test folds (`rescore_ours.py --folds`), instead of the earlier ones that used clip-level folds (#109).
+- Fixed `LocalProvider._extract_json` so brackets or braces in surrounding prose no longer prevent extracting a valid embedded JSON object or array.
 
 ## [0.1.8]
 

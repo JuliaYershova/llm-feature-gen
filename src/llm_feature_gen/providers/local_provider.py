@@ -145,24 +145,17 @@ class LocalProvider(BaseProvider):
             except:
                 pass
 
-        # 3. Try finding outer braces or brackets (fallback)
-        start_brace, end_brace = text.find("{"), text.rfind("}")
-        start_bracket, end_bracket = text.find("["), text.rfind("]")
-
-        # Determine which structure starts first
-        candidates = []
-        if start_brace != -1 and end_brace > start_brace:
-            candidates.append((start_brace, end_brace))
-        if start_bracket != -1 and end_bracket > start_bracket:
-            candidates.append((start_bracket, end_bracket))
-
-        if candidates:
-            # Pick the candidate that starts earliest in the text
-            start, end = min(candidates, key=lambda x: x[0])
+        # 3. Scan for the first valid JSON object or array embedded in prose
+        decoder = json.JSONDecoder()
+        for idx, ch in enumerate(text):
+            if ch not in "{[":
+                continue
             try:
-                return json.loads(text[start: end + 1])
-            except:
-                pass
+                parsed, _ = decoder.raw_decode(text, idx)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(parsed, (dict, list)):
+                return parsed
 
         return None
 
