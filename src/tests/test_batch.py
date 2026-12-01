@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -655,6 +656,13 @@ def test_generate_features_batch_uses_cache_identity(tmp_path: Path):
 
     assert answers == [["model-a"], ["model-b"]]
     assert len(cache) == 2
+
+
+def test_warning_stacklevel_stops_at_the_top_frame(monkeypatch):
+    top = SimpleNamespace(f_globals={"__name__": "llm_feature_gen.batch"}, f_back=None)
+    monkeypatch.setattr(batch_mod, "sys", SimpleNamespace(_getframe=lambda depth: top))
+
+    assert batch_mod._warning_stacklevel() == 1
 
 
 @pytest.mark.parametrize("identity", [False, True])
