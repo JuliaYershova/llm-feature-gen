@@ -308,11 +308,13 @@ def test_discover_features_multiclass_tabular_delegates_with_formatted_prompt(
         output_dir=tmp_path,
         max_rows=50,
         min_features=9,
+        random_seed=3,
     )
 
     assert result == {"proposed_features": [{"feature": "income_band"}]}
     assert captured["text_column"] == "row_text"
     assert captured["max_rows"] == 50
+    assert captured["random_seed"] == 3
     assert "2 record categories" in captured["prompt"]
     assert "at least 9 distinct features" in captured["prompt"]
 

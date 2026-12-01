@@ -259,11 +259,13 @@ def discover_features_multiclass_tabular(
     max_rows: Optional[int] = None,
     prompt: Optional[str] = None,
     system_prompt: Optional[str] = None,
+    random_seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Discover tabular features with optional task and system prompts.
 
     The task ``prompt`` may use the discovery placeholders; ``system_prompt``
-    controls model behavior.
+    controls model behavior. ``max_rows`` draws a random sample from all rows;
+    ``random_seed`` makes that sample reproducible.
     """
     resolved_prompt = DiscoveryPromptBuilder(
         classes=classes,
@@ -282,4 +284,5 @@ def discover_features_multiclass_tabular(
         output_filename=output_filename,
         max_rows=max_rows,
         system_prompt=system_prompt,
+        random_seed=random_seed,
     )
