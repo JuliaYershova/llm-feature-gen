@@ -8,7 +8,6 @@ import hashlib
 import json
 import logging
 import time
-import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 
@@ -24,6 +23,7 @@ from .generate import (
     load_discovered_features,
     parse_json_from_markdown,
 )
+from ._warnings import warn_caller
 from .prompts import text_generation_prompt
 from .providers.openai_provider import OpenAIProvider
 
@@ -234,10 +234,9 @@ def generate_features_batch(
     )
     features_hash = _generation_cache_hash(provider, full_prompt, system_prompt)
     if cache is not None and features_hash is None:
-        warnings.warn(
+        warn_caller(
             f"Cannot tell which model {type(provider).__name__} uses, so caching is "
-            "disabled. Define cache_identity() on the provider to enable it.",
-            stacklevel=2,
+            "disabled. Define cache_identity() on the provider to enable it."
         )
         cache = None
     response_schema = _build_generation_response_schema(discovered_features)
