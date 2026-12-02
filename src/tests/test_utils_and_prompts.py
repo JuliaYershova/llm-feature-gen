@@ -106,6 +106,20 @@ def test_video_utils_signature_and_downsample(monkeypatch: pytest.MonkeyPatch):
     assert len(fallback) == 2
 
 
+def test_video_kmeans_is_reproducible_and_independent_of_earlier_calls():
+    video_mod = load_actual_video_module()
+    rng = np.random.default_rng(0)
+    data = rng.random((60, 8)).astype(np.float32)
+    criteria = (video_mod.cv2.TERM_CRITERIA_EPS + video_mod.cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0)
+
+    first = video_mod._seeded_kmeans(data, 4, criteria, video_mod.cv2.KMEANS_RANDOM_CENTERS)[1]
+    # another clip is clustered in between, which advances OpenCV's global generator
+    video_mod.cv2.kmeans(data[::-1].copy(), 3, None, criteria, 10, video_mod.cv2.KMEANS_RANDOM_CENTERS)
+    second = video_mod._seeded_kmeans(data, 4, criteria, video_mod.cv2.KMEANS_RANDOM_CENTERS)[1]
+
+    assert np.array_equal(first, second)
+
+
 def test_video_utils_extract_key_frames_and_audio(monkeypatch: pytest.MonkeyPatch):
     video_mod = load_actual_video_module()
 
