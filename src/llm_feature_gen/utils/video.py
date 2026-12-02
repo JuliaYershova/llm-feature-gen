@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Licensed under the MIT License. See the LICENSE file in the repository root.
 # src/llm_feature_gen/utils/video.py
 import os
 import time
@@ -8,6 +10,16 @@ import io
 import numpy as np
 from PIL import Image
 from typing import List, Tuple, Optional
+
+# OpenCV draws K-Means start points from one global random generator, so without a
+# reset the frames chosen for a clip depend on every clip processed before it.
+KMEANS_SEED = 0
+
+
+def _seeded_kmeans(data: np.ndarray, k: int, criteria: tuple, flags: int):
+    """cv2.kmeans on a freshly seeded generator: the same frames give the same clusters."""
+    cv2.setRNGSeed(KMEANS_SEED)
+    return cv2.kmeans(data, k, None, criteria, 10, flags)
 
 
 def _get_frame_signature(image: np.ndarray) -> np.ndarray:
@@ -66,7 +78,7 @@ def downsample_batch(b64_list: List[str], target_count: int = 15) -> List[str]:
     K = min(target_count, len(candidates))
 
     try:
-        _, labels, _ = cv2.kmeans(data, K, None, criteria, 10, cv2.KMEANS_PP_CENTERS)
+        _, labels, _ = _seeded_kmeans(data, K, criteria, cv2.KMEANS_PP_CENTERS)
 
         selected_indices = []
         # For each cluster, pick the one close to the center (or simply the first one found)
@@ -174,7 +186,7 @@ def extract_key_frames(
         K = min(frame_limit, len(candidates))
 
         # Run K-Means to find K distinct clusters of visual content
-        _, labels, _ = cv2.kmeans(data, K, None, criteria, 10, cv2.KMEANS_RANDOM_CENTERS)
+        _, labels, _ = _seeded_kmeans(data, K, criteria, cv2.KMEANS_RANDOM_CENTERS)
 
         selected_indices = []
         for i in range(K):

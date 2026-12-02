@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Licensed under the MIT License. See the LICENSE file in the repository root.
 from __future__ import annotations
 
 import base64
@@ -102,6 +104,20 @@ def test_video_utils_signature_and_downsample(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(video_mod.cv2, "kmeans", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("fail")))
     fallback = video_mod.downsample_batch(images, target_count=2)
     assert len(fallback) == 2
+
+
+def test_video_kmeans_is_reproducible_and_independent_of_earlier_calls():
+    video_mod = load_actual_video_module()
+    rng = np.random.default_rng(0)
+    data = rng.random((60, 8)).astype(np.float32)
+    criteria = (video_mod.cv2.TERM_CRITERIA_EPS + video_mod.cv2.TERM_CRITERIA_MAX_ITER, 10, 1.0)
+
+    first = video_mod._seeded_kmeans(data, 4, criteria, video_mod.cv2.KMEANS_RANDOM_CENTERS)[1]
+    # another clip is clustered in between, which advances OpenCV's global generator
+    video_mod.cv2.kmeans(data[::-1].copy(), 3, None, criteria, 10, video_mod.cv2.KMEANS_RANDOM_CENTERS)
+    second = video_mod._seeded_kmeans(data, 4, criteria, video_mod.cv2.KMEANS_RANDOM_CENTERS)[1]
+
+    assert np.array_equal(first, second)
 
 
 def test_video_utils_extract_key_frames_and_audio(monkeypatch: pytest.MonkeyPatch):
