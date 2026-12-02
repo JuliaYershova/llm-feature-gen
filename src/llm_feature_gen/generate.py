@@ -12,7 +12,7 @@ from .utils.video import extract_key_frames, extract_audio_track
 import os
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Union, Tuple
 
 import pandas as pd
 from PIL import Image
@@ -43,6 +43,27 @@ class GenerationCircuitBreakerError(RuntimeError):
 
 
 MISSING_FEATURE_VALUE = "not given by LLM"
+
+ON_ERROR_POLICIES = ("fill", "raise")
+
+
+class GenerationError(RuntimeError):
+    """Some texts could not be given valid feature values and ``on_error="raise"`` was set.
+
+    ``failed_rows`` are the positions of the texts that got no usable answer at all.
+    ``replaced_values`` maps the position of a text to the values that were outside
+    a feature's allowed list, by feature name.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        failed_rows: Sequence[int] = (),
+        replaced_values: Optional[Dict[int, Dict[str, str]]] = None,
+    ) -> None:
+        super().__init__(message)
+        self.failed_rows = list(failed_rows)
+        self.replaced_values = dict(replaced_values or {})
 
 
 def _format_generation_failure(source: str, reason: str) -> str:
@@ -375,11 +396,19 @@ def _build_generation_response_schema(discovered_features: Any) -> Dict[str, Any
     }
 
 
-def _validate_generation_features(
+def _check_generation_features(
     features: Dict[str, Any], discovered_features: Any
-) -> Dict[str, Any]:
-    """Validate feature keys and strings, normalizing inapplicable enum values."""
+) -> Tuple[Dict[str, Any], Dict[str, str]]:
+    """Check one answer against the schema and report what it had to change.
+
+    Missing or extra keys and non-string values raise ``ValueError``. A value
+    outside a feature's allowed list (``MISSING_FEATURE_VALUE`` too, unless it is
+    listed) is replaced by ``MISSING_FEATURE_VALUE``, and the replaced values are
+    returned by feature name, so the caller can tell an answer that was accepted
+    as given from one that had to be repaired.
+    """
     features = dict(features)
+    replaced: Dict[str, str] = {}
     specs = _iter_feature_specs(discovered_features)
     expected = [spec["feature"] for spec in specs]
     expected_set = set(expected)
@@ -401,9 +430,17 @@ def _validate_generation_features(
 
         values = _enum_values(spec)
         if values and value not in values:
+            replaced[name] = value
             features[name] = MISSING_FEATURE_VALUE
 
-    return features
+    return features, replaced
+
+
+def _validate_generation_features(
+    features: Dict[str, Any], discovered_features: Any
+) -> Dict[str, Any]:
+    """Validate feature keys and strings, normalizing inapplicable enum values."""
+    return _check_generation_features(features, discovered_features)[0]
 
 
 def _normalize_generation_payload(payload: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:

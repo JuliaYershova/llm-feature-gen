@@ -21,7 +21,7 @@ from .generate import (
     parse_json_from_markdown,
 )
 from .prompts import DiscoveryPromptBuilder
-from .batch import BatchTextCache, generate_features_batch, generate_features_from_texts_cached
+from .batch import BatchTextCache, GenerationError, generate_features_batch, generate_features_from_texts_cached
 from .multiclass import (
     discover_features_multiclass_tabular,
     discover_features_multiclass,
@@ -46,6 +46,7 @@ __all__ = [
     "__version__",
     "assign_feature_values_from_folder",
     "BatchTextCache",
+    "GenerationError",
     "discover_features_from_images",
     "discover_features_multiclass",
     "discover_features_multiclass_images",

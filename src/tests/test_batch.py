@@ -238,12 +238,13 @@ def test_generate_features_batch_rejects_invalid_schema_provider_response(tmp_pa
         def text_features(self, text_list, prompt=None, response_schema=None):
             return [{"topic": "value", "extra": "bad"}]
 
-    df = batch_mod.generate_features_batch(
-        texts=["alpha"],
-        labels=["A"],
-        discovered_features=discovered_features(),
-        provider=BadStrictBatchProvider(),
-    )
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=discovered_features(),
+            provider=BadStrictBatchProvider(),
+        )
 
     assert list(df["topic"]) == ["not given by LLM"]
     assert list(df["length"]) == ["not given by LLM"]
@@ -259,12 +260,13 @@ def test_generate_features_batch_rejects_invalid_response_without_schema_support
             return [{"features": {"proposed_features": [{"feature": "topic"}]}}]
 
     provider = DiscoveryShapedBatchProvider()
-    df = batch_mod.generate_features_batch(
-        texts=["alpha"],
-        labels=["A"],
-        discovered_features=discovered_features(),
-        provider=provider,
-    )
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=discovered_features(),
+            provider=provider,
+        )
 
     assert provider.received_schemas == [None, None]
     assert list(df["topic"]) == ["not given by LLM"]
@@ -379,10 +381,35 @@ def test_generate_features_batch_show_progress_false_and_retry_warning(
 
     assert "retrying" in caplog.text
 
-def test_generate_features_batch_normalizes_cached_inapplicable_enum(tmp_path: Path):
+class BusinessProvider:
+    model = "fake-model"
+
+    def __init__(self) -> None:
+        self.calls = []
+
+    def text_features(self, text_list, prompt=None, response_schema=None):
+        self.calls.append(list(text_list))
+        return [{"features": {"topic": "business"}} for _ in text_list]
+
+
+class RecoveringProvider:
+    """Answers outside the allowed list at first, and correctly once it has recovered."""
+
+    model = "fake-model"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def text_features(self, text_list, prompt=None, response_schema=None):
+        value = "not_applicable" if self.calls == 0 else "business"
+        self.calls += 1
+        return [{"features": {"topic": value}} for _ in text_list]
+
+
+def test_generate_features_batch_asks_again_when_the_cache_holds_a_value_outside_the_allowed_list(tmp_path: Path):
     schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
     cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
-    provider = FakeBatchProvider()
+    provider = BusinessProvider()
     features_hash = generation_cache_hash(provider, schema)
     cache.set("alpha", features_hash, {"topic": "not_applicable"})
 
@@ -392,11 +419,91 @@ def test_generate_features_batch_normalizes_cached_inapplicable_enum(tmp_path: P
         discovered_features=schema,
         provider=provider,
         cache=cache,
+        show_progress=False,
     )
 
-    assert provider.calls == []
-    assert df["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
+    assert provider.calls == [["alpha"]]
+    assert df["topic"].tolist() == ["business"]
+    assert cache.get("alpha", features_hash) == {"topic": "business"}
+
+
+def test_generate_features_batch_asks_again_when_the_cache_holds_a_legacy_missing_value(tmp_path: Path):
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
+    provider = BusinessProvider()
+    features_hash = generation_cache_hash(provider, schema)
+    cache_file = tmp_path / "cache.json"
+    # The entry an older version saved for an out-of-list answer.
+    batch_mod.BatchTextCache(cache_file).set("alpha", features_hash, {"topic": batch_mod.MISSING_FEATURE_VALUE})
+    cache = batch_mod.BatchTextCache(cache_file)
     assert cache.get("alpha", features_hash) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
+
+    df = batch_mod.generate_features_batch(
+        texts=["alpha"],
+        labels=["A"],
+        discovered_features=schema,
+        provider=provider,
+        cache=cache,
+        show_progress=False,
+    )
+
+    assert provider.calls == [["alpha"]]
+    assert df["topic"].tolist() == ["business"]
+    assert cache.get("alpha", features_hash) == {"topic": "business"}
+
+
+def test_generate_features_batch_keeps_a_listed_missing_value_cached(tmp_path: Path):
+    schema = {
+        "proposed_features": [
+            {"feature": "topic", "possible_values": ["business", batch_mod.MISSING_FEATURE_VALUE]}
+        ]
+    }
+    cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
+
+    class MissingProvider:
+        model = "fake-model"
+        calls = 0
+
+        def text_features(self, text_list, prompt=None, response_schema=None):
+            self.calls += 1
+            return [{"features": {"topic": batch_mod.MISSING_FEATURE_VALUE}} for _ in text_list]
+
+    provider = MissingProvider()
+    for _ in range(2):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha"], labels=["A"], discovered_features=schema,
+            provider=provider, cache=cache, show_progress=False,
+        )
+        assert df["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
+
+    assert provider.calls == 1
+
+
+def test_generate_features_batch_does_not_cache_a_repaired_answer_so_a_recovered_provider_is_asked_again(
+    tmp_path: Path,
+):
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
+    cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
+    provider = RecoveringProvider()
+    features_hash = generation_cache_hash(provider, schema)
+
+    def run():
+        return batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=schema,
+            provider=provider,
+            cache=cache,
+            show_progress=False,
+        )
+
+    assert run()["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
+    assert cache.get("alpha", features_hash) is None
+
+    assert run()["topic"].tolist() == ["business"]
+    assert cache.get("alpha", features_hash) == {"topic": "business"}
+
+    assert run()["topic"].tolist() == ["business"]
+    assert provider.calls == 2
 
 
 def test_generate_features_batch_retries_invalid_responses_without_caching_failures(tmp_path: Path):
@@ -490,13 +597,14 @@ def test_generate_features_batch_handles_second_retry_failure_and_short_response
     monkeypatch: pytest.MonkeyPatch,
 ):
     failing_provider = AlwaysFailProvider()
-    df = batch_mod.generate_features_batch(
-        texts=["alpha"],
-        labels=["A"],
-        discovered_features=discovered_features(),
-        provider=failing_provider,
-        retry_delay=0,
-    )
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=discovered_features(),
+            provider=failing_provider,
+            retry_delay=0,
+        )
 
     assert len(failing_provider.calls) == 2
     assert list(df["topic"]) == ["not given by LLM"]
@@ -522,6 +630,156 @@ def test_generate_features_batch_handles_second_retry_failure_and_short_response
 
     assert seen == {"values": [0], "desc": "Batch generation", "unit": "batch", "total": 1}
     assert list(df["topic"]) == ["only-first", "only-first"]
+
+
+def test_generate_features_batch_does_not_attach_answers_to_texts_by_position_when_the_count_differs():
+    class DroppedAnswerProvider:
+        """Answers each text on its own correctly, but a two-text batch loses its first answer."""
+
+        def __init__(self):
+            self.calls = []
+
+        def text_features(self, text_list, prompt=None, response_schema=None):
+            self.calls.append(list(text_list))
+            answers = [{"features": {"topic": f"topic-{text}", "length": str(len(text))}} for text in text_list]
+            return answers[1:] if len(text_list) == 2 else answers
+
+    provider = DroppedAnswerProvider()
+    df = batch_mod.generate_features_batch(
+        texts=["alpha", "beta"],
+        labels=["A", "B"],
+        discovered_features=discovered_features(),
+        provider=provider,
+        batch_size=2,
+        retry_delay=0,
+        show_progress=False,
+    )
+
+    assert provider.calls == [["alpha", "beta"], ["alpha"], ["beta"]]
+    assert df["topic"].tolist() == ["topic-alpha", "topic-beta"]
+
+
+class FailsOnBetaProvider:
+    """Answers every text except "beta", which it always fails on."""
+
+    model = "fake-model"
+
+    def text_features(self, text_list, prompt=None, response_schema=None):
+        if "beta" in text_list:
+            raise RuntimeError("cannot read beta")
+        return [{"features": {"topic": f"topic-{text}", "length": str(len(text))}} for text in text_list]
+
+
+def test_generate_features_batch_reports_failed_rows_and_replaced_values(tmp_path: Path):
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
+    df = batch_mod.generate_features_batch(
+        texts=["alpha"],
+        labels=["A"],
+        discovered_features=schema,
+        provider=RecoveringProvider(),
+        retry_delay=0,
+        show_progress=False,
+    )
+    assert df.attrs["failed_rows"] == []
+    assert df.attrs["replaced_values"] == {0: {"topic": "not_applicable"}}
+
+    df = batch_mod.generate_features_batch(
+        texts=["alpha", "beta"],
+        labels=["A", "B"],
+        discovered_features=discovered_features(),
+        provider=FailsOnBetaProvider(),
+        batch_size=1,
+        retry_delay=0,
+        show_progress=False,
+    )
+    assert df["topic"].tolist() == ["topic-alpha", batch_mod.MISSING_FEATURE_VALUE]
+    assert df.attrs["failed_rows"] == [1]
+    assert df.attrs["replaced_values"] == {}
+
+
+def test_generate_features_batch_raise_policy_names_the_texts_without_a_usable_answer(tmp_path: Path):
+    output = tmp_path / "features.csv"
+    with pytest.raises(batch_mod.GenerationError) as error:
+        batch_mod.generate_features_batch(
+            texts=["alpha", "beta", "gamma"],
+            labels=["A", "B", "C"],
+            discovered_features=discovered_features(),
+            provider=FailsOnBetaProvider(),
+            batch_size=1,
+            retry_delay=0,
+            show_progress=False,
+            on_error="raise",
+            output_csv=output,
+        )
+
+    assert error.value.failed_rows == [1]
+    assert error.value.replaced_values == {}
+    assert "1 of 3 texts" in str(error.value)
+    assert not output.exists()
+
+
+def test_generate_features_batch_raise_policy_also_stops_on_values_outside_the_allowed_list(tmp_path: Path):
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
+    with pytest.raises(batch_mod.GenerationError) as error:
+        batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=schema,
+            provider=RecoveringProvider(),
+            show_progress=False,
+            on_error="raise",
+        )
+
+    assert error.value.failed_rows == []
+    assert error.value.replaced_values == {0: {"topic": "not_applicable"}}
+
+
+def test_generate_features_batch_raise_policy_keeps_valid_answers_in_the_cache(tmp_path: Path):
+    cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
+    provider = FailsOnBetaProvider()
+    features_hash = generation_cache_hash(provider, discovered_features())
+
+    with pytest.raises(batch_mod.GenerationError):
+        batch_mod.generate_features_batch(
+            texts=["alpha", "beta"],
+            labels=["A", "B"],
+            discovered_features=discovered_features(),
+            provider=provider,
+            batch_size=1,
+            retry_delay=0,
+            cache=cache,
+            show_progress=False,
+            on_error="raise",
+        )
+
+    assert cache.get("alpha", features_hash) == {"topic": "topic-alpha", "length": "5"}
+    assert cache.get("beta", features_hash) is None
+
+
+def test_generate_features_batch_warns_when_no_text_got_an_answer_and_fill_is_kept():
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha", "beta"],
+            labels=["A", "B"],
+            discovered_features=discovered_features(),
+            provider=AlwaysFailProvider(),
+            retry_delay=0,
+            show_progress=False,
+        )
+
+    assert df["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE] * 2
+    assert df.attrs["failed_rows"] == [0, 1]
+
+
+def test_generate_features_batch_rejects_an_unknown_error_policy():
+    with pytest.raises(ValueError, match="on_error"):
+        batch_mod.generate_features_batch(
+            texts=["alpha"],
+            labels=["A"],
+            discovered_features=discovered_features(),
+            provider=FakeBatchProvider(),
+            on_error="ignore",
+        )
 
 
 def test_generate_features_from_texts_cached_writes_per_class_and_merged_csv(tmp_path: Path):
@@ -675,3 +933,37 @@ def test_generate_features_batch_skips_cache_when_model_is_unknown(tmp_path: Pat
     assert df["topic"].tolist() == ["value"]
     assert len(cache) == 0
     assert not cache.cache_file.exists()
+
+
+class SentinelProvider:
+    model = "fake-model"
+
+    def __init__(self):
+        self.calls = 0
+
+    def text_features(self, text_list, prompt=None, response_schema=None):
+        self.calls += 1
+        return [{"features": {"topic": batch_mod.MISSING_FEATURE_VALUE}} for _ in text_list]
+
+
+def test_generate_features_batch_treats_an_unlisted_missing_value_answer_as_replaced(tmp_path: Path):
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business", "personal"]}]}
+    cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
+    provider = SentinelProvider()
+
+    df = batch_mod.generate_features_batch(
+        texts=["alpha"], labels=["A"], discovered_features=schema,
+        provider=provider, cache=cache, show_progress=False,
+    )
+
+    assert df["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
+    assert df.attrs["failed_rows"] == []
+    assert df.attrs["replaced_values"] == {0: {"topic": batch_mod.MISSING_FEATURE_VALUE}}
+    assert cache.get("alpha", generation_cache_hash(provider, schema)) is None
+
+    with pytest.raises(batch_mod.GenerationError) as excinfo:
+        batch_mod.generate_features_batch(
+            texts=["alpha"], labels=["A"], discovered_features=schema,
+            provider=provider, show_progress=False, on_error="raise",
+        )
+    assert excinfo.value.replaced_values == {0: {"topic": batch_mod.MISSING_FEATURE_VALUE}}
