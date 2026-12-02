@@ -443,6 +443,18 @@ def _validate_generation_features(
     return _check_generation_features(features, discovered_features)[0]
 
 
+def _report_replaced_values(source: str, replaced: Dict[str, str], on_error: str = "fill") -> None:
+    if replaced and on_error == "raise":
+        raise GenerationError(
+            f"{source} has values outside the allowed list: {replaced}"
+        )
+    if replaced:
+        print(
+            f"Warning: {source} has values outside the allowed list, "
+            f"saved as {MISSING_FEATURE_VALUE!r}: {replaced}"
+        )
+
+
 def _normalize_generation_payload(payload: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Normalize a provider response and validate that it has feature values.
 
@@ -477,6 +489,7 @@ def assign_feature_values_from_folder(
         failure_threshold: Optional[int] = 3,
         system_prompt: Optional[str] = None,
         prompt: Optional[str] = None,
+        on_error: str = "fill",
 ) -> Path:
     """Generate feature values for every supported file in one class folder.
 
@@ -502,14 +515,23 @@ def assign_feature_values_from_folder(
         prompt: Optional task instructions replacing the bundled
             modality-specific generation prompt. The discovered feature
             specification is appended automatically.
+        on_error: ``"fill"`` (the default) saves ``not given by LLM`` for a
+            value outside a feature's allowed list and prints a warning.
+            ``"raise"`` raises [GenerationError][llm_feature_gen.generate.GenerationError]
+            at the first such value instead; the row is not written.
 
     Returns:
         The path to the generated per-class CSV file.
 
     Raises:
         FileNotFoundError: If the requested class folder does not exist.
-        ValueError: If tabular generation is attempted without ``text_column``.
+        ValueError: If tabular generation is attempted without ``text_column``
+            or ``on_error`` is not a known policy.
+        GenerationError: If ``on_error="raise"`` and a value is outside its
+            feature's allowed list.
     """
+    if on_error not in ON_ERROR_POLICIES:
+        raise ValueError(f"on_error must be one of {ON_ERROR_POLICIES}, got {on_error!r}.")
     provider = provider or OpenAIProvider()
     folder_path = Path(folder_path)
     class_folder = folder_path / class_name
@@ -584,7 +606,8 @@ def assign_feature_values_from_folder(
                         )
 
                         parsed, inner = _normalize_generation_payload(llm_resp[0])
-                        inner = _validate_generation_features(inner, discovered_features)
+                        inner, replaced = _check_generation_features(inner, discovered_features)
+                        _report_replaced_values(f"{filename}__row_{idx}", replaced, on_error)
 
                         row_dict: Dict[str, Any] = {
                             "File": f"{filename}__row_{idx}",
@@ -600,6 +623,8 @@ def assign_feature_values_from_folder(
                         df_out.to_csv(csv_path, mode="a", header=False, index=False)
                         consecutive_failures = 0
 
+                    except GenerationError:
+                        raise
                     except Exception as e:
                         consecutive_failures += 1
                         row_source = f"{filename}__row_{idx}"
@@ -694,7 +719,7 @@ def assign_feature_values_from_folder(
                 _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
                 continue
 
-        except GenerationCircuitBreakerError:
+        except (GenerationCircuitBreakerError, GenerationError):
             raise
         except Exception as e:
             consecutive_failures += 1
@@ -708,7 +733,10 @@ def assign_feature_values_from_folder(
         # =========================================================
         try:
             parsed, inner = _normalize_generation_payload(parsed)
-            inner = _validate_generation_features(inner, discovered_features)
+            inner, replaced = _check_generation_features(inner, discovered_features)
+            _report_replaced_values(filename, replaced, on_error)
+        except GenerationError:
+            raise
         except Exception as e:
             consecutive_failures += 1
             last_failure = _format_generation_failure(filename, str(e))
@@ -755,6 +783,7 @@ def generate_features(
         failure_threshold: Optional[int] = 3,
         system_prompt: Optional[str] = None,
         prompt: Optional[str] = None,
+        on_error: str = "fill",
 ) -> Dict[str, str]:
     """Run the full feature-generation pipeline for a class-organized dataset.
 
@@ -781,6 +810,8 @@ def generate_features(
         prompt: Optional task instructions replacing the bundled
             modality-specific generation prompt. The discovered feature
             specification is appended automatically.
+        on_error: ``"fill"`` or ``"raise"``; see
+            [assign_feature_values_from_folder][llm_feature_gen.generate.assign_feature_values_from_folder].
 
     Returns:
         A mapping from class name to generated CSV path. When
@@ -811,6 +842,7 @@ def generate_features(
             num_frames=num_frames,
             system_prompt=system_prompt,
             prompt=prompt,
+            on_error=on_error,
         )
         csv_paths[cls] = str(csv_path)
 
