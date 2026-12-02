@@ -168,7 +168,12 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             if self.text_column is not None:
                 if self.text_column not in X.columns:
                     raise ValueError(f"Column '{self.text_column}' not found.")
-                return X[self.text_column].astype(str).tolist()
+                text = X[self.text_column]
+                if not isinstance(text, pd.Series):
+                    raise ValueError(
+                        f"Column '{self.text_column}' must uniquely identify one text column."
+                    )
+                return text.astype(str).tolist()
             if X.shape[1] != 1:
                 raise ValueError("Pass text_column when X has more than one column.")
             return X.iloc[:, 0].astype(str).tolist()
