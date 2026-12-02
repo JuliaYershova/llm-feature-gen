@@ -53,6 +53,13 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     model's role and behavior. Generation always appends the discovered feature
     specification to the selected task prompt. ``show_progress`` turns the
     progress bar during :meth:`transform` on or off.
+
+    Discovery sends all training texts in one request. ``discovery_max_rows``
+    limits that request to a sample of the training texts; when ``y`` is given,
+    the sample keeps the class proportions and includes every class while
+    ``discovery_max_rows`` is at least the number of classes. ``random_state``
+    makes the sample reproducible. The selected positions are stored in
+    ``discovery_indices_``. :meth:`transform` still processes every row.
     """
 
     def __init__(
@@ -73,6 +80,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         generation_system_prompt: Optional[str] = None,
         generation_prompt: Optional[str] = None,
         show_progress: bool = True,
+        discovery_max_rows: Optional[int] = None,
+        random_state: Optional[int] = None,
     ) -> None:
         self.provider = provider
         self.discovered_features = discovered_features
@@ -90,6 +99,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.generation_system_prompt = generation_system_prompt
         self.generation_prompt = generation_prompt
         self.show_progress = show_progress
+        self.discovery_max_rows = discovery_max_rows
+        self.random_state = random_state
 
     def fit(self, X: Any, y: Any = None) -> "LLMFeatureTransformer":
         texts = self._as_text_list(X)
@@ -97,8 +108,9 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.n_features_in_ = self._input_width(X)
 
         if self.discovered_features is None:
+            self.discovery_indices_ = self._discovery_indices(len(texts), y)
             self.discovered_features_ = discover_features_multiclass(
-                texts_or_file=texts,
+                texts_or_file=[texts[index] for index in self.discovery_indices_],
                 classes=self._classes_from_y(y),
                 provider=self.provider_,
                 prompt=self.discovery_prompt,
@@ -187,6 +199,27 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             return int(X.shape[1])
         array = np.asarray(X, dtype=object)
         return int(array.shape[1]) if array.ndim == 2 else 1
+
+    def _discovery_indices(self, n_texts: int, y: Any) -> np.ndarray:
+        """Positions of the texts sent to discovery, in their original order."""
+        limit = self.discovery_max_rows
+        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+            raise ValueError("discovery_max_rows must be a positive integer or None.")
+        if limit is None or n_texts <= limit:
+            return np.arange(n_texts)
+
+        labels = pd.Series(["all"] * n_texts if y is None else np.asarray(y, dtype=object).ravel())
+        if len(labels) != n_texts:
+            raise ValueError(f"y has {len(labels)} labels but X has {n_texts} samples.")
+
+        # Shuffle the rows, then give every row its position inside its own class
+        # as a fraction: 0 for the first row of each class, 0.5 halfway through it.
+        # Taking the rows with the smallest fractions takes every class in
+        # proportion to its size, and each class's first row before anything else.
+        shuffled = labels.astype(str).sample(frac=1, random_state=self.random_state)
+        position = shuffled.groupby(shuffled).cumcount() / shuffled.map(shuffled.value_counts())
+        chosen = position.sort_values(kind="stable").index[:limit]
+        return np.sort(chosen.to_numpy())
 
     def _classes_from_y(self, y: Any) -> list[str]:
         if self.classes is not None:

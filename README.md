@@ -297,6 +297,18 @@ predictions = pipe.predict(test_texts)
 
 By default, each `fit()` discovers a new feature schema, which incurs an LLM call and can vary between runs. For cross-validation or parameter search, pass a saved `discovered_features` schema to avoid repeated discovery and schema changes.
 
+Discovery sends all training texts to the model in a single request. With hundreds of rows this request can exceed what the model handles well, so you can limit it to a sample. When labels are passed to `fit()`, the sample keeps the class proportions and includes every class (as long as `discovery_max_rows` is at least the number of classes). `transform()` still processes every row:
+
+```python
+transformer = LLMFeatureTransformer(
+    provider=provider,
+    discovery_max_rows=100,  # discovery sees 100 of the training texts
+    random_state=42,         # same sample on every run
+)
+features = transformer.fit_transform(train_texts, train_labels)
+transformer.discovery_indices_  # positions of the texts used for discovery
+```
+
 ### Images
 
 ```python

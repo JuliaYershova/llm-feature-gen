@@ -349,3 +349,93 @@ def test_llm_feature_transformer_works_with_cross_val_score(tmp_path):
 
     assert len(scores) == 2
     assert sum(len(call["texts"]) for call in fake.calls) == len(texts)
+
+
+def _discovery_rows(provider):
+    discovery_calls = [call for call in provider.calls if "DISCOVERED_FEATURES_SPEC" not in (call["prompt"] or "")]
+    assert len(discovery_calls) == 1
+    assert len(discovery_calls[0]["texts"]) == 1
+    return discovery_calls[0]["texts"][0].split("\n\n---\n\n")
+
+
+def test_llm_feature_transformer_discovery_max_rows_sends_stratified_reproducible_sample(tmp_path):
+    texts = [f"record {index:03d} {'positive' if index % 4 == 0 else 'negative'}" for index in range(600)]
+    labels = ["positive" if index % 4 == 0 else "negative" for index in range(600)]
+
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider, output_dir=tmp_path, discovery_max_rows=40, random_state=0
+    )
+    result = transformer.fit_transform(texts, labels)
+
+    rows = _discovery_rows(provider)
+    assert len(rows) == 40
+    assert sum("positive" in row for row in rows) == 10  # 25 % of the sample, as in the data
+    assert rows == sorted(rows)  # original order is kept
+    assert rows == [texts[index] for index in transformer.discovery_indices_]
+    assert len(result) == 600  # transform still processes every row
+
+    again = LLMFeatureTransformer(
+        provider=FakeTextProvider(), output_dir=tmp_path, discovery_max_rows=40, random_state=0
+    ).fit(texts, labels)
+    other = LLMFeatureTransformer(
+        provider=FakeTextProvider(), output_dir=tmp_path, discovery_max_rows=40, random_state=1
+    ).fit(texts, labels)
+    assert again.discovery_indices_.tolist() == transformer.discovery_indices_.tolist()
+    assert other.discovery_indices_.tolist() != transformer.discovery_indices_.tolist()
+
+
+def test_llm_feature_transformer_discovery_max_rows_keeps_every_class(tmp_path):
+    texts = [f"common {index}" for index in range(98)] + ["rare 1", "rare 2"]
+    labels = ["common"] * 98 + ["rare"] * 2
+    provider = FakeTextProvider()
+
+    LLMFeatureTransformer(provider=provider, output_dir=tmp_path, discovery_max_rows=10, random_state=0).fit(
+        texts, labels
+    )
+
+    rows = _discovery_rows(provider)
+    assert len(rows) == 10
+    assert sum(row.startswith("rare") for row in rows) == 1
+
+    provider = FakeTextProvider()
+    LLMFeatureTransformer(provider=provider, output_dir=tmp_path, discovery_max_rows=2, random_state=0).fit(
+        ["a1", "a2", "a3", "b1", "c1", "c2"], ["a", "a", "a", "b", "c", "c"]
+    )
+    rows = _discovery_rows(provider)
+    assert len(rows) == 2
+    assert len({row[0] for row in rows}) == 2  # two different classes
+
+
+def test_llm_feature_transformer_discovery_max_rows_without_labels_or_limit(tmp_path):
+    texts = [f"text {index:02d}" for index in range(30)]
+
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider, output_dir=tmp_path, discovery_max_rows=5, random_state=3
+    ).fit(texts)
+    assert len(_discovery_rows(provider)) == 5
+    assert transformer.discovery_indices_.tolist() == sorted(set(transformer.discovery_indices_.tolist()))
+
+    for limit in (None, 30, 100):
+        provider = FakeTextProvider()
+        transformer = LLMFeatureTransformer(provider=provider, output_dir=tmp_path, discovery_max_rows=limit).fit(
+            texts, [index % 2 for index in range(30)]
+        )
+        assert _discovery_rows(provider) == texts
+        assert transformer.discovery_indices_.tolist() == list(range(30))
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, 2.5, "10"])
+def test_llm_feature_transformer_rejects_invalid_discovery_max_rows(tmp_path, limit):
+    transformer = LLMFeatureTransformer(provider=FakeTextProvider(), output_dir=tmp_path, discovery_max_rows=limit)
+
+    with pytest.raises(ValueError, match="discovery_max_rows must be a positive integer or None"):
+        transformer.fit(["a", "b", "c"], ["x", "y", "x"])
+
+
+def test_llm_feature_transformer_discovery_max_rows_rejects_mismatched_labels(tmp_path):
+    transformer = LLMFeatureTransformer(provider=FakeTextProvider(), output_dir=tmp_path, discovery_max_rows=2)
+
+    with pytest.raises(ValueError, match="y has 2 labels but X has 3 samples"):
+        transformer.fit(["a", "b", "c"], ["x", "y"])
