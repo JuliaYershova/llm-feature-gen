@@ -34,8 +34,8 @@ class FakeProvider:
             return [
                 {
                     "proposed_features": [
-                        {"name": "size", "type": "numeric"},
-                        {"name": "color", "type": "categorical"},
+                        {"feature": "size", "type": "numeric"},
+                        {"feature": "color", "type": "categorical"},
                     ],
                     "count": len(image_base64_list),
                     "has_context": extra_context is not None,
@@ -304,3 +304,45 @@ def test_discovery_raises_on_error_payload(tmp_path: Path, monkeypatch: pytest.M
             output_dir=tmp_path / "out2",
             use_audio=False,
         )
+
+
+@pytest.mark.parametrize("bad_result", [[], [{"proposed_features": []}], [{"count": 1}]])
+def test_failed_discovery_leaves_the_previous_valid_file_unchanged(
+    tmp_images_dir: Path, tmp_path: Path, bad_result
+):
+    from llm_feature_gen import discover as disc
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    previous = '[{"proposed_features": [{"feature": "size"}]}]'
+    for name in ("discovered_text_features.json", "discovered_image_features.json"):
+        (out_dir / name).write_text(previous, encoding="utf-8")
+
+    class BadProvider:
+        def text_features(self, text_list, prompt=None):
+            return bad_result
+
+        def image_features(self, image_base64_list, prompt=None, as_set=False, extra_context=None):
+            return bad_result
+
+    with pytest.raises(ValueError):
+        disc.discover_features_from_texts("some raw text", provider=BadProvider(), output_dir=out_dir)
+    with pytest.raises(ValueError):
+        discover_features_from_images(
+            str(tmp_images_dir), provider=BadProvider(), as_set=True, output_dir=out_dir
+        )
+
+    for name in ("discovered_text_features.json", "discovered_image_features.json"):
+        assert (out_dir / name).read_text(encoding="utf-8") == previous
+
+
+def test_failed_per_item_discovery_with_no_result_does_not_save(tmp_images_dir: Path, tmp_path: Path):
+    class EmptyProvider:
+        def image_features(self, image_base64_list, prompt=None, as_set=False, extra_context=None):
+            return []
+
+    with pytest.raises(ValueError, match="no result"):
+        discover_features_from_images(
+            str(tmp_images_dir), provider=EmptyProvider(), as_set=False, output_dir=tmp_path / "out"
+        )
+    assert not (tmp_path / "out").exists()

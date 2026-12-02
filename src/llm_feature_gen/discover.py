@@ -24,7 +24,7 @@ from .utils.image import image_to_base64
 from .utils.text import extract_text_from_file
 from dotenv import load_dotenv
 from .utils.video import extract_key_frames, extract_audio_track, downsample_batch
-from .generate import _provider_call_kwargs
+from .generate import _provider_call_kwargs, _validate_discovered_schema
 from .providers.openai_provider import FEATURE_DISCOVERY_SCHEMA, OpenAIProvider
 from .prompts import DiscoveryPromptBuilder
 
@@ -77,6 +77,14 @@ def _looks_like_text_path(value: str) -> bool:
             or candidate.suffix.lower() in SUPPORTED_TEXT_SUFFIXES
         )
     )
+
+
+def _check_discovery_result(result_list: Any, as_set: bool) -> None:
+    """Reject a result that is not a usable schema, so it cannot replace a saved one."""
+    if not result_list:
+        raise ValueError("Discovery failed. Provider returned no result.")
+    if as_set:
+        _validate_discovered_schema(result_list)
 
 
 def _nonempty_text_chunks(chunks: List[str]) -> List[str]:
@@ -186,6 +194,8 @@ def discover_features_from_images(
         raise ValueError(
             f"Discovery failed. Provider returned an error: {result_list[0]['error']}\n"
         )
+
+    _check_discovery_result(result_list, as_set)
 
     # - joint mode: result_list is like: [ { "proposed_features": [...] } ]
     # - per-image mode: result_list is list of dicts
@@ -397,6 +407,8 @@ def discover_features_from_videos(
             f"Discovery failed. Provider returned an error: {result_list[0]['error']}\n"
         )
 
+    _check_discovery_result(result_list, as_set)
+
     # -------------------------------------------------
     # 5) save results
     # -------------------------------------------------
@@ -561,6 +573,8 @@ def discover_features_from_texts(
         raise ValueError(
             f"Discovery failed. Provider returned an error: {result_list[0]['error']}\n"
         )
+
+    _check_discovery_result(result_list, as_set)
 
     # -------------------------------------------------
     # 4) save
