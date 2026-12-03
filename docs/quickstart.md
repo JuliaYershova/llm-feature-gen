@@ -66,6 +66,12 @@ from llm_feature_gen import (
 )
 
 discover_features_from_tabular("discover_tabular/test.csv", text_column="review")
+
+# For a large table, discover from a reproducible random sample of rows.
+# Rows are sampled from every file, not taken from the top of the first one.
+discover_features_from_tabular(
+    "discover_tabular/test.csv", text_column="text", max_rows=200, random_seed=42
+)
 generate_features_from_tabular(
     root_folder="tabular",
     text_column="review",

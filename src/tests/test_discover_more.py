@@ -2,6 +2,7 @@
 # Licensed under the MIT License. See the LICENSE file in the repository root.
 from __future__ import annotations
 
+import random
 from pathlib import Path
 
 import pandas as pd
@@ -565,9 +566,13 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
         provider=TextProvider(),
         max_rows=3,
         min_features=7,
+        random_seed=0,
     )
     assert result == {"ok": True}
-    assert captured["texts"] == ["c1", "c2", "x1"]
+    # max_rows samples from all files and keeps their order; it no longer means "the first rows"
+    all_texts = ["c1", "c2", "x1", "p1", "j1"]
+    assert len(captured["texts"]) == 3
+    assert captured["texts"] == [text for text in all_texts if text in captured["texts"]]
     assert captured["output_filename"] == "discovered_tabular_features.json"
     assert "at least 7 distinct features" in captured["prompt"]
     assert calls == [("csv", ","), ("csv", ";")]
@@ -708,3 +713,75 @@ def test_custom_prompt_without_placeholders_rejects_options_it_cannot_apply(tmp_
             file_or_folder=csv_path, text_column="text", prompt="plain custom prompt",
             provider=TextProvider(), num_classes=4,
         )
+
+
+def _rows_sent_to_discovery(provider: TextProvider) -> list:
+    """Split the single joint discovery request back into the rows it contains."""
+    assert len(provider.calls) == 1
+    (combined,) = provider.calls[0]["texts"]
+    return combined.split("\n\n---\n\n")
+
+
+def _write_class_files(folder: Path, rows_per_class: int = 50) -> list:
+    folder.mkdir()
+    rows = []
+    for label in ["computer", "mobile"]:
+        texts = [f"{label} record {i}" for i in range(rows_per_class)]
+        pd.DataFrame({"text": texts}).to_csv(folder / f"{label}.csv", index=False)
+        rows.extend(texts)
+    return rows
+
+
+def test_discover_tabular_max_rows_samples_every_file_not_only_the_first(tmp_path: Path):
+    all_rows = _write_class_files(tmp_path / "by_class")
+    provider = TextProvider()
+    random.seed(0)  # default call without random_seed, made deterministic for the test
+
+    discover_mod.discover_features_from_tabular(
+        tmp_path / "by_class",
+        text_column="text",
+        provider=provider,
+        max_rows=20,
+        output_dir=tmp_path / "out",
+    )
+
+    sent = _rows_sent_to_discovery(provider)
+    assert len(sent) == 20
+    assert any(row.startswith("computer") for row in sent)
+    assert any(row.startswith("mobile") for row in sent)
+    # a subset of the input rows, in their original order
+    assert sent == [row for row in all_rows if row in sent]
+
+
+def test_discover_tabular_max_rows_sample_is_reproducible_with_seed(tmp_path: Path):
+    _write_class_files(tmp_path / "by_class")
+    samples = []
+    for seed in [7, 7, 8]:
+        provider = TextProvider()
+        discover_mod.discover_features_from_tabular(
+            tmp_path / "by_class",
+            text_column="text",
+            provider=provider,
+            max_rows=10,
+            random_seed=seed,
+            output_dir=tmp_path / "out",
+        )
+        samples.append(_rows_sent_to_discovery(provider))
+
+    assert samples[0] == samples[1]
+    assert samples[0] != samples[2]
+
+
+def test_discover_tabular_max_rows_at_least_dataset_size_keeps_all_rows(tmp_path: Path):
+    all_rows = _write_class_files(tmp_path / "by_class", rows_per_class=3)
+    provider = TextProvider()
+
+    discover_mod.discover_features_from_tabular(
+        tmp_path / "by_class",
+        text_column="text",
+        provider=provider,
+        max_rows=6,
+        output_dir=tmp_path / "out",
+    )
+
+    assert _rows_sent_to_discovery(provider) == all_rows

@@ -320,6 +320,15 @@ discover_features_from_tabular(
     text_column="text",
 )
 
+# Large datasets: send only a reproducible random sample of rows to discovery.
+# The sample is drawn from all files, so files split or sorted by class are all represented.
+discover_features_from_tabular(
+    file_or_folder="discover_tabular",
+    text_column="text",
+    max_rows=200,
+    random_seed=42,
+)
+
 generate_features_from_tabular(
     root_folder="tabular",
     text_column="text",

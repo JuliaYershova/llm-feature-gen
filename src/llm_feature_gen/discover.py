@@ -599,6 +599,7 @@ def discover_features_from_tabular(
         num_classes: Optional[int] = None,
         min_features: Optional[int] = None,
         system_prompt: Optional[str] = None,
+        random_seed: Optional[int] = None,
         ) -> DiscoveryResult:
     """Discover features from tabular datasets by projecting a text column.
 
@@ -621,11 +622,16 @@ def discover_features_from_tabular(
         output_filename: Custom filename for the saved artifact. Defaults to
             ``discovered_tabular_features.json``.
         max_rows: Optional cap on how many rows are used from the concatenated
-            dataset.
+            dataset. When the dataset has more rows, a random sample of
+            ``max_rows`` rows is drawn from all files and kept in its original
+            order, so files sorted by class (or a CSV sorted by label) do not
+            limit discovery to the first class.
         num_classes: Optional number of hidden classes reflected in the prompt.
         min_features: Minimum number of distinct features to request from the provider.
         system_prompt: Optional high-level instruction controlling the model's
             role, behavior, and response style. It does not replace ``prompt``.
+        random_seed: Optional seed for the ``max_rows`` sample. Pass an integer
+            for a reproducible discovery input.
 
     Returns:
         The same return shape as
@@ -682,8 +688,12 @@ def discover_features_from_tabular(
 
     texts = df[text_column].dropna().astype(str).tolist()
 
-    if max_rows:
-        texts = texts[:max_rows]
+    if max_rows and len(texts) > max_rows:
+        # Sample across all rows instead of taking the head: files are read in
+        # name order and are often split or sorted by class.
+        sampler = random.Random(random_seed) if random_seed is not None else random
+        sampled_indices = sorted(sampler.sample(range(len(texts)), max_rows))
+        texts = [texts[index] for index in sampled_indices]
 
     return discover_features_from_texts(
         texts_or_file=texts,

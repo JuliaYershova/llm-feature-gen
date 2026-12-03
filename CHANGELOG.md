@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `discover_features_from_tabular(max_rows=...)` and `discover_features_multiclass_tabular(max_rows=...)` now draw a random sample from all rows instead of the first `max_rows` rows, which could contain only the first file or class. A new `random_seed` argument makes the sample reproducible, as in video discovery.
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
