@@ -13,6 +13,7 @@ import pandas as pd
 from .batch import BatchTextCache, generate_features_batch
 from .generate import (
     _extract_feature_names,
+    _normalize_discovered_features,
     load_discovered_features,
 )
 from .multiclass import discover_features_multiclass
@@ -110,7 +111,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         elif isinstance(self.discovered_features, (str, Path)):
             self.discovered_features_ = load_discovered_features(self.discovered_features)
         else:
-            self.discovered_features_ = self.discovered_features
+            self.discovered_features_ = _normalize_discovered_features(self.discovered_features)
 
         self.feature_names_ = list(dict.fromkeys(_extract_feature_names(self.discovered_features_)))
         if not self.feature_names_:

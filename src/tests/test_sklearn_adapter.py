@@ -227,6 +227,24 @@ def test_llm_feature_transformer_loads_schema_path_and_uses_default_provider(tmp
     assert provider.calls[0]["texts"] == ["need invoice"]
 
 
+def test_llm_feature_transformer_accepts_discovery_file_loaded_with_json(tmp_path):
+    # Discovery saves the schema as a list with one object; json.load returns that list.
+    schema_path = tmp_path / "discovered_text_features.json"
+    schema_path.write_text(
+        json.dumps([{"proposed_features": [{"feature": "topic"}]}]),
+        encoding="utf-8",
+    )
+    loaded = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    from_path = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=schema_path)
+    from_memory = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=loaded)
+
+    result = from_memory.fit_transform(["need invoice"])
+
+    assert result.to_dict(orient="records") == [{"topic": "billing"}]
+    assert from_memory.discovered_features_ == from_path.fit(["need invoice"]).discovered_features_
+
+
 def test_llm_feature_transformer_accepts_common_single_column_inputs():
     schema = {"proposed_features": [{"feature": "topic"}]}
 
