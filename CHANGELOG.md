@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - Explicit support documentation via `SUPPORT.md`, a docs support matrix, and PyPI classifiers for supported operating systems and Python versions.
 - Lightweight offline integration and smoke tests covering discovery output artifacts, generation CSV output, local-provider compatibility, and optional parser behavior.
 - Configurable `min_features` discovery parameter for text, tabular, image, and video workflows.
+- `LLMFeatureTransformer(discovery_max_rows=..., random_state=...)` limits the single discovery request to a reproducible sample of the training texts, stratified by `y` when labels are given; the selected positions are stored in `discovery_indices_`.
 
 ### Changed
 
