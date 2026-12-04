@@ -64,12 +64,14 @@ def generate_features_multiclass(
     merged_csv_name: str = "all_feature_values.csv",
     prompt: Optional[str] = None,
     system_prompt: Optional[str] = None,
+    on_error: str = "fill",
 ) -> Dict[str, str]:
     """Generate feature-value CSVs for two or more classes.
 
     ``prompt`` replaces the bundled generation task while ``system_prompt``
     controls model behavior. The discovered feature specification is appended
-    to the task automatically.
+    to the task automatically. ``on_error`` is passed on to
+    [generate_features][llm_feature_gen.generate.generate_features].
     """
     classes = list(classes)
     if len(classes) < 2:
@@ -104,6 +106,7 @@ def generate_features_multiclass(
         merged_csv_name=merged_csv_name,
         prompt=prompt,
         system_prompt=system_prompt,
+        on_error=on_error,
     )
 
 
