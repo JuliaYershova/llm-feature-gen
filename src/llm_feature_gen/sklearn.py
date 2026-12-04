@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import json
+import math
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Union
 
@@ -53,6 +55,12 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     model's role and behavior. Generation always appends the discovered feature
     specification to the selected task prompt. ``show_progress`` turns the
     progress bar during :meth:`transform` on or off.
+
+    Tabular data: with ``row_format="json"`` a multi-column ``DataFrame`` is
+    accepted directly. Each row is sent to the LLM as one JSON object that
+    keeps column names and non-ASCII text readable (``ensure_ascii=False``)
+    and writes missing values as ``null``. This matches the bundled
+    ``tabular_discovery_prompt`` and ``tabular_generation_prompt``.
     """
 
     def __init__(
@@ -73,6 +81,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         generation_system_prompt: Optional[str] = None,
         generation_prompt: Optional[str] = None,
         show_progress: bool = True,
+        row_format: Optional[str] = None,
     ) -> None:
         self.provider = provider
         self.discovered_features = discovered_features
@@ -90,6 +99,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.generation_system_prompt = generation_system_prompt
         self.generation_prompt = generation_prompt
         self.show_progress = show_progress
+        self.row_format = row_format
 
     def fit(self, X: Any, y: Any = None) -> "LLMFeatureTransformer":
         texts = self._as_text_list(X)
@@ -161,6 +171,11 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         return np.asarray(self.feature_names_, dtype=object)
 
     def _as_text_list(self, X: Any) -> list[str]:
+        if self.row_format not in (None, "json"):
+            raise ValueError("row_format must be None or 'json'.")
+        if self.row_format == "json" and self.text_column is not None:
+            raise ValueError("Use either text_column or row_format='json', not both.")
+
         if isinstance(X, pd.Series):
             return X.astype(str).tolist()
 
@@ -169,8 +184,14 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
                 if self.text_column not in X.columns:
                     raise ValueError(f"Column '{self.text_column}' not found.")
                 return X[self.text_column].astype(str).tolist()
+            if self.row_format == "json":
+                # astype(object) keeps each column's own type (no int -> float upcast).
+                return [_row_to_json(row) for row in X.astype(object).to_dict(orient="records")]
             if X.shape[1] != 1:
-                raise ValueError("Pass text_column when X has more than one column.")
+                raise ValueError(
+                    "Pass text_column when X has more than one column, or "
+                    "row_format='json' to send each table row as JSON."
+                )
             return X.iloc[:, 0].astype(str).tolist()
 
         array = np.asarray(X, dtype=object)
@@ -180,6 +201,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             return [str(value) for value in array.tolist()]
         if array.ndim == 2 and array.shape[1] == 1:
             return [str(value) for value in array[:, 0].tolist()]
+        if self.row_format == "json":
+            raise ValueError("row_format='json' requires a pandas DataFrame with column names.")
         raise ValueError("X must be a 1D sequence of text or a single text column.")
 
     def _input_width(self, X: Any) -> int:
@@ -195,6 +218,27 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             return ["category_1", "category_2"]
         labels = pd.unique(np.asarray(y, dtype=object).ravel())
         return [str(label) for label in labels]
+
+
+def _json_cell(value: Any) -> Any:
+    """Convert one table cell to a JSON value; missing values become null."""
+    if value is None or value is pd.NA or value is pd.NaT:
+        return None
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None if math.isnan(value) else str(value)  # keep JSON valid
+    if isinstance(value, (str, bool, int, float)):
+        return value
+    if isinstance(value, (pd.Timestamp, pd.Timedelta)):
+        return value.isoformat()
+    return str(value)
+
+
+def _row_to_json(row: Dict[Any, Any]) -> str:
+    """Serialize one DataFrame row as readable JSON with column names."""
+    record = {str(column): _json_cell(value) for column, value in row.items()}
+    return json.dumps(record, ensure_ascii=False)
 
 
 __all__ = ["LLMFeatureTransformer"]

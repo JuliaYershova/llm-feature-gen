@@ -297,6 +297,28 @@ predictions = pipe.predict(test_texts)
 
 By default, each `fit()` discovers a new feature schema, which incurs an LLM call and can vary between runs. For cross-validation or parameter search, pass a saved `discovered_features` schema to avoid repeated discovery and schema changes.
 
+#### Whole table rows (multi-column DataFrames)
+
+For tabular data without a single text column, pass the `DataFrame` directly and set
+`row_format="json"`. Each row is sent as one readable JSON object with column names;
+non-ASCII text is kept as is and missing values become `null`. Combine it with the
+bundled tabular prompts:
+
+```python
+from llm_feature_gen.prompts import load_prompt
+
+transformer = LLMFeatureTransformer(
+    provider=provider,
+    row_format="json",
+    discovery_prompt=load_prompt("tabular_discovery_prompt"),
+    generation_prompt=load_prompt("tabular_generation_prompt"),
+)
+features = transformer.fit_transform(X_train[["sex", "age", "city"]], y_train)
+# a row is sent as {"sex": "žena", "age": 34, "city": "Plzeň"}
+```
+
+Leave the target column out of `X`, so the label is never sent to the LLM.
+
 ### Images
 
 ```python

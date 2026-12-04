@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - Explicit support documentation via `SUPPORT.md`, a docs support matrix, and PyPI classifiers for supported operating systems and Python versions.
 - Lightweight offline integration and smoke tests covering discovery output artifacts, generation CSV output, local-provider compatibility, and optional parser behavior.
 - Configurable `min_features` discovery parameter for text, tabular, image, and video workflows.
+- `LLMFeatureTransformer(row_format="json")` accepts multi-column `DataFrame`s and sends each row as readable JSON (column names, non-ASCII text kept, missing values as `null`) (#138).
 
 ### Changed
 
