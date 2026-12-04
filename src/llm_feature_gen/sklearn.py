@@ -53,6 +53,13 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     model's role and behavior. Generation always appends the discovered feature
     specification to the selected task prompt. ``show_progress`` turns the
     progress bar during :meth:`transform` on or off.
+
+    ``on_error`` decides what happens when a text gets no usable answer, or an
+    answer has a value outside a feature's allowed list. ``"fill"`` (the default)
+    puts ``not given by LLM`` in those cells and records the positions in
+    ``transform(...).attrs["failed_rows"]`` and ``["replaced_values"]``. ``"raise"``
+    raises :class:`llm_feature_gen.GenerationError` so that nothing downstream
+    is fitted on placeholders.
     """
 
     def __init__(
@@ -73,6 +80,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         generation_system_prompt: Optional[str] = None,
         generation_prompt: Optional[str] = None,
         show_progress: bool = True,
+        on_error: str = "fill",
     ) -> None:
         self.provider = provider
         self.discovered_features = discovered_features
@@ -90,6 +98,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.generation_system_prompt = generation_system_prompt
         self.generation_prompt = generation_prompt
         self.show_progress = show_progress
+        self.on_error = on_error
 
     def fit(self, X: Any, y: Any = None) -> "LLMFeatureTransformer":
         texts = self._as_text_list(X)
@@ -135,7 +144,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             retry_delay=self.retry_delay,
             system_prompt=self.generation_system_prompt,
             prompt=self.generation_prompt,
-            show_progress=self.show_progress
+            show_progress=self.show_progress,
+            on_error=self.on_error,
         )
         return df.loc[:, self.feature_names_]
 
@@ -150,7 +160,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             retry_delay=self.retry_delay,
             system_prompt=self.generation_system_prompt,
             prompt=self.generation_prompt,
-            show_progress=self.show_progress
+            show_progress=self.show_progress,
+            on_error=self.on_error,
         )
         return df.loc[:, self.feature_names_]
 

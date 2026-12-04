@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `on_error` option for `generate_features_batch` and `LLMFeatureTransformer`: `"fill"` (the default, as before) or `"raise"`, which raises the new `GenerationError` when a text gets no usable answer or an answer has a value outside the allowed list, so nothing downstream is fitted on placeholders. The results list the failed rows and the replaced values in `df.attrs["failed_rows"]` and `df.attrs["replaced_values"]`; `not given by LLM` itself is always accepted as an answer, because the prompts tell the model to give it when no listed value applies (#83, #90).
 - Newsgroup snapshot builder `examples/tools/build_newsgroups_snapshot.py`, which leaves out posts that contain email addresses or telephone numbers and keeps repeated posts once.
 - scikit-learn example: `examples/sklearn_pipeline.py` with offline replay of recorded responses (the model that produced them is stored in `result.json`) and a test that runs the replay, plus `examples/sklearn_pipeline.ipynb`, whose recorded run (result, discovered schema and per-document feature table) is checked in under `examples/expected/sklearn_notebook/`.
 - Contributor documentation and GitHub issue templates.
@@ -30,6 +31,9 @@ All notable changes to this project will be documented in this file.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
 - The benchmark notebook no longer rounds run means and per-fold scores to four decimals before averaging them, which printed the AG News mean as 0.793 instead of 0.794. The archived results were re-scored with `benchmarks/rescore_ours.py` (#108).
+- A batch answer with a value outside a feature's allowed list is no longer stored in the cache as a successful result, and a cached answer with such a value is discarded, so a provider that has recovered is asked again. The cache key now carries a format number, so entries written by earlier versions, which may hold repaired values saved as answers, are not reused (#84).
+- When a provider returns a different number of answers than texts, none of the answers is attached to a text by position any more; each text is asked for on its own (#90).
+- A call in which no text got a usable answer now emits a `RuntimeWarning` instead of returning only `not given by LLM` silently (#83).
 - The last example cell of the benchmark notebook no longer fails with a `KeyError` on runs with other discovered feature names: it now picks the feature that says most about the class from the run itself (#107).
 - Video key-frame selection is reproducible: K-Means now starts from a fixed OpenCV seed, so the same clip gives the same frames on every run and regardless of which clips were processed before it (#110).
 
