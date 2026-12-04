@@ -11,6 +11,7 @@ from PIL import Image
 from llm_feature_gen.discover import (
     discover_features_from_images,
     discover_features_from_videos,
+    discover_features_from_texts,
 )
 
 
@@ -43,7 +44,7 @@ class FakeProvider:
             ]
         # Per-image mode returns one dict per image
         return [
-            {"proposed_features": [{"name": f"feat_{i}", "type": "text"}]}
+            {"proposed_features": [{"feature": f"feat_{i}", "type": "text"}]}
             for i in range(len(image_base64_list))
         ]
 
@@ -306,34 +307,105 @@ def test_discovery_raises_on_error_payload(tmp_path: Path, monkeypatch: pytest.M
         )
 
 
-@pytest.mark.parametrize("bad_result", [[], [{"proposed_features": []}], [{"count": 1}]])
-def test_failed_discovery_leaves_the_previous_valid_file_unchanged(
-    tmp_images_dir: Path, tmp_path: Path, bad_result
-):
+class _ProviderReturning:
+    def __init__(self, result):
+        self.result = result
+
+    def text_features(self, texts, **kwargs):
+        return self.result
+
+
+@pytest.mark.parametrize(
+    "bad_result",
+    [
+        [],
+        ["not a dict"],
+        [{"error": "boom"}],
+        [{"proposed_features": []}],
+        [{"something_else": 1}],
+        [{"proposed_features": "abc"}],
+        [{"proposed_features": [{}]}],
+        [{"proposed_features": [{"name": "x"}]}],
+        [{"proposed_features": [{"feature": "a"}, {}]}],
+        [{"proposed_features": [{"feature": "a"}, {"feature": "a"}]}],
+        [{"proposed_features": [{"feature": "a", "possible_values": "yes/no"}]}],
+        [{"proposed_features": [{"feature": "a", "possible_values": [1, 2]}]}],
+    ],
+)
+def test_failed_discovery_keeps_previous_file(tmp_path: Path, bad_result):
+    out_file = tmp_path / "discovered_text_features.json"
+    previous = '[{"proposed_features": [{"feature": "topic"}]}]'
+    out_file.write_text(previous, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Discovery failed"):
+        discover_features_from_texts(
+            ["some text"],
+            provider=_ProviderReturning(bad_result),
+            output_dir=tmp_path,
+        )
+
+    assert out_file.read_text(encoding="utf-8") == previous
+
+
+def test_unserializable_discovery_keeps_previous_file(tmp_path: Path):
+    out_file = tmp_path / "discovered_text_features.json"
+    previous = '[{"proposed_features": [{"feature": "topic"}]}]'
+    out_file.write_text(previous, encoding="utf-8")
+
+    result = [{"proposed_features": [{"feature": "topic"}], "extra": object()}]
+
+    with pytest.raises(TypeError):
+        discover_features_from_texts(
+            ["some text"],
+            provider=_ProviderReturning(result),
+            output_dir=tmp_path,
+        )
+
+    assert out_file.read_text(encoding="utf-8") == previous
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("as_set", [True, False])
+def test_failed_image_discovery_keeps_previous_file(tmp_images_dir: Path, tmp_path: Path, as_set: bool):
+    class EmptyProvider:
+        def image_features(self, image_base64_list, **kwargs):
+            return [{"proposed_features": []}]
+
+    out_file = tmp_path / "discovered_image_features.json"
+    previous = '[{"proposed_features": [{"feature": "topic"}]}]'
+    out_file.write_text(previous, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Discovery failed"):
+        discover_features_from_images(
+            str(tmp_images_dir), provider=EmptyProvider(), as_set=as_set, output_dir=tmp_path
+        )
+
+    assert out_file.read_text(encoding="utf-8") == previous
+
+
+def test_failed_video_discovery_keeps_previous_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     from llm_feature_gen import discover as disc
+
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"not really a video")
+    monkeypatch.setattr(disc, "extract_key_frames", lambda *args, **kwargs: ["frame"])
+
+    class EmptyProvider:
+        def image_features(self, image_base64_list, **kwargs):
+            return [{"proposed_features": []}]
 
     out_dir = tmp_path / "out"
     out_dir.mkdir()
-    previous = '[{"proposed_features": [{"feature": "size"}]}]'
-    for name in ("discovered_text_features.json", "discovered_image_features.json"):
-        (out_dir / name).write_text(previous, encoding="utf-8")
+    out_file = out_dir / "discovered_video_features.json"
+    previous = '[{"proposed_features": [{"feature": "topic"}]}]'
+    out_file.write_text(previous, encoding="utf-8")
 
-    class BadProvider:
-        def text_features(self, text_list, prompt=None):
-            return bad_result
-
-        def image_features(self, image_base64_list, prompt=None, as_set=False, extra_context=None):
-            return bad_result
-
-    with pytest.raises(ValueError):
-        disc.discover_features_from_texts("some raw text", provider=BadProvider(), output_dir=out_dir)
-    with pytest.raises(ValueError):
-        discover_features_from_images(
-            str(tmp_images_dir), provider=BadProvider(), as_set=True, output_dir=out_dir
+    with pytest.raises(ValueError, match="Discovery failed"):
+        discover_features_from_videos(
+            str(video), provider=EmptyProvider(), output_dir=out_dir, use_audio=False
         )
 
-    for name in ("discovered_text_features.json", "discovered_image_features.json"):
-        assert (out_dir / name).read_text(encoding="utf-8") == previous
+    assert out_file.read_text(encoding="utf-8") == previous
 
 
 def test_failed_per_item_discovery_with_no_result_does_not_save(tmp_images_dir: Path, tmp_path: Path):
@@ -341,8 +413,24 @@ def test_failed_per_item_discovery_with_no_result_does_not_save(tmp_images_dir: 
         def image_features(self, image_base64_list, prompt=None, as_set=False, extra_context=None):
             return []
 
-    with pytest.raises(ValueError, match="no result"):
+    with pytest.raises(ValueError, match="Discovery failed"):
         discover_features_from_images(
             str(tmp_images_dir), provider=EmptyProvider(), as_set=False, output_dir=tmp_path / "out"
         )
     assert not (tmp_path / "out").exists()
+
+
+def test_valid_discovery_replaces_previous_file(tmp_path: Path):
+    out_file = tmp_path / "discovered_text_features.json"
+    out_file.write_text('[{"proposed_features": [{"feature": "old"}]}]', encoding="utf-8")
+
+    result = [{"proposed_features": [
+        {"feature": "topic", "description": "d", "possible_values": ["a", "b"]},
+    ]}]
+
+    discover_features_from_texts(
+        ["some text"], provider=_ProviderReturning(result), output_dir=tmp_path
+    )
+
+    assert json.loads(out_file.read_text(encoding="utf-8")) == result
+    assert not list(tmp_path.glob("*.tmp"))
