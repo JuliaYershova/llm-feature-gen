@@ -162,6 +162,8 @@ def _generation_cache_hash(
     if provider_identity is None:
         return None
     payload = {
+        # Entries written before #84 may hold repaired values saved as an answer.
+        "cache_format": 2,
         "prompt": prompt,
         "system_prompt": system_prompt,
         "provider": provider_identity,

@@ -230,14 +230,13 @@ def test_check_generation_features_reports_the_values_it_replaced():
     assert features == {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}
     assert replaced == {"risk": "not_applicable"}
 
-    # the missing value is not on the list, so it counts as a value that had to be replaced
+    # the missing value is an answer the model may give, listed or not
     features, replaced = gen._check_generation_features(
         {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}, spec
     )
     assert features == {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}
-    assert replaced == {"risk": gen.MISSING_FEATURE_VALUE}
+    assert replaced == {}
 
-    # it is an ordinary answer when the list contains it
     listed = {"proposed_features": [{"feature": "risk", "possible_values": ["low", gen.MISSING_FEATURE_VALUE]}]}
     assert gen._check_generation_features({"risk": gen.MISSING_FEATURE_VALUE}, listed)[1] == {}
 
