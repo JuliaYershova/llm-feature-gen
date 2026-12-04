@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
 - The benchmark notebook no longer rounds run means and per-fold scores to four decimals before averaging them, which printed the AG News mean as 0.793 instead of 0.794. The archived results were re-scored with `benchmarks/rescore_ours.py` (#108).
+- Text, image, video and tabular discovery now refuse a result without usable `proposed_features` (an error payload, no features, a feature without a name, duplicate names, or `possible_values` that is not a list of strings) and write the file through a temporary file, so a failed discovery leaves a previously saved schema unchanged instead of overwriting it (#86, #90). The validation and the atomic write follow #94.
 - The last example cell of the benchmark notebook no longer fails with a `KeyError` on runs with other discovered feature names: it now picks the feature that says most about the class from the run itself (#107).
 - Video key-frame selection is reproducible: K-Means now starts from a fixed OpenCV seed, so the same clip gives the same frames on every run and regardless of which clips were processed before it (#110).
 
