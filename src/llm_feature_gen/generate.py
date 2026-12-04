@@ -402,10 +402,11 @@ def _check_generation_features(
     """Check one answer against the schema and report what it had to change.
 
     Missing or extra keys and non-string values raise ``ValueError``. A value
-    outside a feature's allowed list (``MISSING_FEATURE_VALUE`` too, unless it is
-    listed) is replaced by ``MISSING_FEATURE_VALUE``, and the replaced values are
-    returned by feature name, so the caller can tell an answer that was accepted
-    as given from one that had to be repaired.
+    outside a feature's allowed list is replaced by ``MISSING_FEATURE_VALUE``, and
+    the replaced values are returned by feature name, so the caller can tell an
+    answer that was accepted as given from one that had to be repaired.
+    ``MISSING_FEATURE_VALUE`` itself is always a valid answer: the prompts tell
+    the model to give it when no listed value applies.
     """
     features = dict(features)
     replaced: Dict[str, str] = {}
@@ -429,7 +430,7 @@ def _check_generation_features(
             raise ValueError(f"Generation value for '{name}' must be a string.")
 
         values = _enum_values(spec)
-        if values and value not in values:
+        if values and value not in values and value != MISSING_FEATURE_VALUE:
             replaced[name] = value
             features[name] = MISSING_FEATURE_VALUE
 

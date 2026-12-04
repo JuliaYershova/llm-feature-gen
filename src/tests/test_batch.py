@@ -427,15 +427,21 @@ def test_generate_features_batch_asks_again_when_the_cache_holds_a_value_outside
     assert cache.get("alpha", features_hash) == {"topic": "business"}
 
 
-def test_generate_features_batch_asks_again_when_the_cache_holds_a_legacy_missing_value(tmp_path: Path):
+def test_generate_features_batch_ignores_cache_entries_written_before_the_error_policy(tmp_path: Path):
     schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
     provider = BusinessProvider()
-    features_hash = generation_cache_hash(provider, schema)
+    prompt = batch_mod._build_prompt_for_generation(batch_mod.text_generation_prompt, schema)
+    # The key an older version used, before the cache format was versioned.
+    old_hash = batch_mod.BatchTextCache._hash(json.dumps({
+        "prompt": prompt,
+        "system_prompt": None,
+        "provider": batch_mod._provider_identity(provider),
+    }, sort_keys=True, default=str))
+    assert old_hash != generation_cache_hash(provider, schema)
     cache_file = tmp_path / "cache.json"
-    # The entry an older version saved for an out-of-list answer.
-    batch_mod.BatchTextCache(cache_file).set("alpha", features_hash, {"topic": batch_mod.MISSING_FEATURE_VALUE})
+    # What an older version saved for an out-of-list answer.
+    batch_mod.BatchTextCache(cache_file).set("alpha", old_hash, {"topic": batch_mod.MISSING_FEATURE_VALUE})
     cache = batch_mod.BatchTextCache(cache_file)
-    assert cache.get("alpha", features_hash) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
 
     df = batch_mod.generate_features_batch(
         texts=["alpha"],
@@ -448,7 +454,7 @@ def test_generate_features_batch_asks_again_when_the_cache_holds_a_legacy_missin
 
     assert provider.calls == [["alpha"]]
     assert df["topic"].tolist() == ["business"]
-    assert cache.get("alpha", features_hash) == {"topic": "business"}
+    assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": "business"}
 
 
 def test_generate_features_batch_keeps_a_listed_missing_value_cached(tmp_path: Path):
@@ -946,24 +952,19 @@ class SentinelProvider:
         return [{"features": {"topic": batch_mod.MISSING_FEATURE_VALUE}} for _ in text_list]
 
 
-def test_generate_features_batch_treats_an_unlisted_missing_value_answer_as_replaced(tmp_path: Path):
+def test_generate_features_batch_accepts_and_caches_a_missing_value_answer_the_list_lacks(tmp_path: Path):
     schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business", "personal"]}]}
     cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
     provider = SentinelProvider()
 
-    df = batch_mod.generate_features_batch(
-        texts=["alpha"], labels=["A"], discovered_features=schema,
-        provider=provider, cache=cache, show_progress=False,
-    )
+    for _ in range(2):
+        df = batch_mod.generate_features_batch(
+            texts=["alpha"], labels=["A"], discovered_features=schema,
+            provider=provider, cache=cache, show_progress=False, on_error="raise",
+        )
 
     assert df["topic"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
     assert df.attrs["failed_rows"] == []
-    assert df.attrs["replaced_values"] == {0: {"topic": batch_mod.MISSING_FEATURE_VALUE}}
-    assert cache.get("alpha", generation_cache_hash(provider, schema)) is None
-
-    with pytest.raises(batch_mod.GenerationError) as excinfo:
-        batch_mod.generate_features_batch(
-            texts=["alpha"], labels=["A"], discovered_features=schema,
-            provider=provider, show_progress=False, on_error="raise",
-        )
-    assert excinfo.value.replaced_values == {0: {"topic": batch_mod.MISSING_FEATURE_VALUE}}
+    assert df.attrs["replaced_values"] == {}
+    assert provider.calls == 1
+    assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
