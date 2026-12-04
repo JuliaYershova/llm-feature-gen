@@ -255,6 +255,17 @@ def test_generation_response_schema_and_validation():
         {"risk": "not_applicable", "status": "not_visible", "summary": "ok"}, spec
     ) == {"risk": gen.MISSING_FEATURE_VALUE, "status": gen.MISSING_FEATURE_VALUE, "summary": "ok"}
 
+    # Values that differ from an allowed value only by case or surrounding
+    # whitespace map to that allowed value instead of the placeholder.
+    assert gen._validate_generation_features(
+        {"risk": "High", "status": " Approved\n", "summary": "Ok"}, spec
+    ) == {"risk": "high", "status": "approved", "summary": "Ok"}
+
+    # An ambiguous match (allowed values differing only by case) stays missing.
+    assert gen._validate_generation_features(
+        {"grade": "A"}, {"proposed_features": [{"feature": "grade", "possible_values": ["a", " a "]}]}
+    ) == {"grade": gen.MISSING_FEATURE_VALUE}
+
     assert gen._build_generation_response_schema(
         {"proposed_features": [{"feature": "already_missing", "possible_values": [gen.MISSING_FEATURE_VALUE]}]}
     )["properties"]["already_missing"]["enum"] == [gen.MISSING_FEATURE_VALUE]

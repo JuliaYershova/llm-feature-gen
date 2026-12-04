@@ -66,6 +66,25 @@ review1.txt,positive,high,refined,"{""features"": {""spice level"": ""high"", ""
 
 If `merge_to_single_csv=True`, the package also writes `outputs/all_feature_values.csv` unless you override `merged_csv_name`.
 
+### Values outside `possible_values`
+
+When a feature lists `possible_values` (or `allowed_values`), every generated value is checked against that list.
+A value that differs from one allowed value only by letter case or surrounding whitespace is stored as that allowed value.
+Any other value is stored as `not given by LLM`.
+
+```python
+from llm_feature_gen import LLMFeatureTransformer
+
+schema = {"proposed_features": [
+    {"feature": "risk", "description": "Risk level", "possible_values": ["low", "high"]},
+]}
+# Suppose the model answers "High", " high" and "medium" for three rows.
+features = LLMFeatureTransformer(provider=provider, discovered_features=schema).fit_transform(texts)
+features["risk"].tolist()  # ["high", "high", "not given by LLM"]
+```
+
+If two allowed values differ only by case or whitespace (for example `"a"` and `" a "`), no such mapping is made and an inexact answer stays `not given by LLM`.
+
 ## Schema loading rules
 
 [`load_discovered_features`](api/generate.md) normalizes these cases into one dictionary shape:
