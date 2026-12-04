@@ -349,3 +349,94 @@ def test_llm_feature_transformer_works_with_cross_val_score(tmp_path):
 
     assert len(scores) == 2
     assert sum(len(call["texts"]) for call in fake.calls) == len(texts)
+
+
+# --- row_format="json": whole DataFrame rows as LLM input -------------------
+
+class _RecordingProvider:
+    """Offline provider that records the exact texts sent for generation."""
+
+    def __init__(self) -> None:
+        self.sent = []
+
+    def text_features(self, text_list, prompt=None, system_prompt=None, response_schema=None):
+        self.sent.extend(text_list)
+        return [{"features": {"segment": "known"}} for _ in text_list]
+
+
+_ROW_SCHEMA = {
+    "proposed_features": [
+        {"feature": "segment", "description": "Test", "possible_values": ["known", "unknown"]}
+    ]
+}
+
+
+def _table() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "sex": ["žena", "muž", None],
+            "age": [34.0, float("nan"), 7.5],
+            "children": [2, 0, 1],
+            "city": pd.array(["Plzeň", pd.NA, "Brno"], dtype="string"),
+        },
+        index=[10, 11, 12],
+    )
+
+
+def test_multicolumn_dataframe_without_row_format_points_to_option():
+    transformer = LLMFeatureTransformer(
+        provider=_RecordingProvider(), discovered_features=_ROW_SCHEMA, show_progress=False
+    )
+    with pytest.raises(ValueError, match="row_format='json'"):
+        transformer.fit_transform(_table())
+
+
+@pytest.mark.parametrize("use_batch", [True, False])
+def test_row_format_json_sends_readable_rows(use_batch):
+    provider = _RecordingProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider,
+        discovered_features=_ROW_SCHEMA,
+        row_format="json",
+        use_batch=use_batch,
+        show_progress=False,
+    )
+
+    result = transformer.fit_transform(_table())
+
+    assert result.shape == (3, 1)
+    assert result["segment"].tolist() == ["known"] * 3
+    assert transformer.n_features_in_ == 4
+    assert [json.loads(text) for text in provider.sent] == [
+        {"sex": "žena", "age": 34.0, "children": 2, "city": "Plzeň"},
+        {"sex": "muž", "age": None, "children": 0, "city": None},
+        {"sex": None, "age": 7.5, "children": 1, "city": "Brno"},
+    ]
+    # Non-ASCII text is sent as is, not as \u escapes; integers stay integers.
+    assert '"žena"' in provider.sent[0] and "\\u" not in provider.sent[0]
+    assert '"children": 2,' in provider.sent[0]
+    # Every text is valid JSON, also with missing values.
+    assert all("NaN" not in text and "nan" not in text for text in provider.sent)
+
+
+def test_row_format_is_a_sklearn_param():
+    transformer = LLMFeatureTransformer(row_format="json")
+    assert transformer.get_params()["row_format"] == "json"
+    sklearn_base = pytest.importorskip("sklearn.base")
+    assert sklearn_base.clone(transformer).row_format == "json"
+
+
+@pytest.mark.parametrize(
+    "kwargs, X, message",
+    [
+        ({"row_format": "csv"}, None, "row_format must be None or 'json'"),
+        ({"row_format": "json", "text_column": "sex"}, None, "not both"),
+        ({"row_format": "json"}, [["a", "b"], ["c", "d"]], "requires a pandas DataFrame"),
+    ],
+)
+def test_row_format_rejects_invalid_combinations(kwargs, X, message):
+    transformer = LLMFeatureTransformer(
+        provider=_RecordingProvider(), discovered_features=_ROW_SCHEMA, show_progress=False, **kwargs
+    )
+    with pytest.raises(ValueError, match=message):
+        transformer.fit(_table() if X is None else X)
