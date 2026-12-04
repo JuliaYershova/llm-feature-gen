@@ -401,9 +401,22 @@ def _validate_generation_features(
 
         values = _enum_values(spec)
         if values and value not in values:
-            features[name] = MISSING_FEATURE_VALUE
+            features[name] = _match_enum_value(value, values)
 
     return features
+
+
+def _match_enum_value(value: str, allowed: List[str]) -> str:
+    """Map a value that differs from one allowed value only by case or
+    surrounding whitespace to that allowed value.
+
+    Returns ``MISSING_FEATURE_VALUE`` when there is no such value, or when
+    the allowed values themselves differ only by case, so the match would
+    be ambiguous.
+    """
+    key = value.strip().casefold()
+    matches = [option for option in allowed if option.strip().casefold() == key]
+    return matches[0] if len(matches) == 1 else MISSING_FEATURE_VALUE
 
 
 def _normalize_generation_payload(payload: Any) -> Tuple[Dict[str, Any], Dict[str, Any]]:
