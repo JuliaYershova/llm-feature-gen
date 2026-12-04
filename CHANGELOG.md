@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Warnings about disabled caching and skipped empty text inputs now point to the caller's code instead of lines inside `llm_feature_gen` or scikit-learn, also when raised through `LLMFeatureTransformer`.
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.

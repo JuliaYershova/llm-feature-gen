@@ -17,8 +17,9 @@ from PIL import Image
 import numpy as np
 import os
 import json
-import warnings
 from datetime import datetime
+
+from ._warnings import warn_caller
 
 from .utils.image import image_to_base64
 from .utils.text import extract_text_from_file
@@ -482,10 +483,8 @@ def discover_features_from_texts(
         if nonempty_chunks:
             texts.extend(nonempty_chunks)
         else:
-            warnings.warn(
-                f"Skipping '{label}' because it is empty or contains only whitespace.",
-                UserWarning,
-                stacklevel=2,
+            warn_caller(
+                f"Skipping '{label}' because it is empty or contains only whitespace."
             )
 
     if isinstance(texts_or_file, Path):

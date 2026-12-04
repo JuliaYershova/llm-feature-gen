@@ -297,6 +297,28 @@ predictions = pipe.predict(test_texts)
 
 By default, each `fit()` discovers a new feature schema, which incurs an LLM call and can vary between runs. For cross-validation or parameter search, pass a saved `discovered_features` schema to avoid repeated discovery and schema changes.
 
+#### Caching with a custom provider
+
+Pass a `BatchTextCache` to reuse generated values across runs. Cache entries are keyed by the provider's model, so a custom provider has to say which model it uses through `cache_identity()`. Without it, caching is turned off and a `UserWarning` is shown. The warning points to your own code (for example the `fit_transform` line), not to a line inside the package:
+
+```python
+from llm_feature_gen import BatchTextCache, LLMFeatureTransformer
+
+class MyProvider:
+    def text_features(self, texts, **kwargs):
+        ...
+
+    def cache_identity(self):
+        return {"model": "my-model-v1"}  # without this method, caching is disabled
+
+transformer = LLMFeatureTransformer(
+    provider=MyProvider(),
+    discovered_features="outputs/discovered_text_features.json",
+    cache=BatchTextCache("outputs/cache.json"),
+)
+features = transformer.fit_transform(texts)  # a second run reads values from the cache
+```
+
 ### Images
 
 ```python
