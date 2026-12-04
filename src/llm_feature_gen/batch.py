@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import sys
 import time
 import warnings
 from pathlib import Path
@@ -26,6 +27,20 @@ from .generate import (
 )
 from .prompts import text_generation_prompt
 from .providers.openai_provider import OpenAIProvider
+
+
+def _warning_stacklevel() -> int:
+    """Find the user call above this package and scikit-learn adapter frames."""
+    frame = sys._getframe(1)
+    level = 1
+    while frame.f_back is not None:
+        module = frame.f_globals.get("__name__", "").partition(".")[0]
+        if module not in {"llm_feature_gen", "sklearn"}:
+            break
+        frame = frame.f_back
+        level += 1
+    return level
+
 
 try:
     from tqdm import tqdm as _tqdm
@@ -237,7 +252,7 @@ def generate_features_batch(
         warnings.warn(
             f"Cannot tell which model {type(provider).__name__} uses, so caching is "
             "disabled. Define cache_identity() on the provider to enable it.",
-            stacklevel=2,
+            stacklevel=_warning_stacklevel(),
         )
         cache = None
     response_schema = _build_generation_response_schema(discovered_features)

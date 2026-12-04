@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import sys
+
 import pytest
 
 from llm_feature_gen import discover as discover_mod
@@ -215,14 +217,17 @@ def test_discover_texts_warns_and_skips_whitespace_only_file_in_folder(tmp_path:
 def test_discover_texts_warns_and_errors_when_raw_input_is_whitespace_only(tmp_path: Path):
     provider = TextProvider()
 
-    with pytest.warns(UserWarning, match="text input.*empty or contains only whitespace"):
+    with pytest.warns(UserWarning, match="text input.*empty or contains only whitespace") as caught:
         with pytest.raises(ValueError, match="No non-empty text inputs"):
+            caller_line = sys._getframe().f_lineno + 1
             discover_mod.discover_features_from_texts(
                 " \n\t ",
                 provider=provider,
                 output_dir=tmp_path / "out",
             )
 
+    assert caught[0].filename == __file__
+    assert caught[0].lineno == caller_line
     assert provider.calls == []
 
 

@@ -485,7 +485,7 @@ def discover_features_from_texts(
             warnings.warn(
                 f"Skipping '{label}' because it is empty or contains only whitespace.",
                 UserWarning,
-                stacklevel=2,
+                stacklevel=3,
             )
 
     if isinstance(texts_or_file, Path):

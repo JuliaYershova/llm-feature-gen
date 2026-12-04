@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from types import SimpleNamespace
 
 import pandas as pd
@@ -39,6 +40,22 @@ class FakeTextProvider:
                 responses.append({"features": features})
             return responses
         return [{"proposed_features": [{"feature": "topic"}, {"feature": "length"}]}]
+
+
+def test_cache_warning_from_fit_transform_points_to_caller(tmp_path):
+    transformer = LLMFeatureTransformer(
+        provider=FakeTextProvider(),
+        discovered_features={"proposed_features": [{"feature": "topic"}]},
+        cache=BatchTextCache(tmp_path / "cache.json"),
+        show_progress=False,
+    )
+    with pytest.warns(UserWarning, match="caching is disabled") as caught:
+        caller_line = sys._getframe().f_lineno + 1
+        transformer.fit_transform(["need invoice", "cannot log in"])
+
+    assert caught[0].filename == __file__
+    assert caught[0].lineno == caller_line
+
 
 
 def test_llm_feature_transformer_discovers_and_transforms_texts(tmp_path):
