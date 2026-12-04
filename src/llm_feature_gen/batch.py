@@ -443,11 +443,13 @@ def generate_features_from_texts_cached(
     cache_file: Optional[Union[str, Path]] = None,
     system_prompt: Optional[str] = None,
     prompt: Optional[str] = None,
+    on_error: str = "fill",
 ) -> Dict[str, str]:
     """Generate cached text features with optional task and system prompts.
 
     ``prompt`` replaces the bundled generation task; ``system_prompt`` controls
     model behavior. The discovered feature specification remains automatic.
+    ``on_error`` is passed on to :func:`generate_features_batch`.
     """
     root_folder = Path(root_folder)
     output_dir = Path(output_dir)
@@ -482,6 +484,7 @@ def generate_features_from_texts_cached(
             cache=cache,
             system_prompt=system_prompt,
             prompt=prompt,
+            on_error=on_error,
         )
         df["File"] = [file.name for file in files]
         df.to_csv(class_csv, index=False)

@@ -9,6 +9,7 @@ inputs, producing CSV files that are ready for downstream analysis.
 
 from __future__ import annotations
 from .utils.video import extract_key_frames, extract_audio_track
+import logging
 import os
 import json
 from pathlib import Path
@@ -45,6 +46,9 @@ class GenerationCircuitBreakerError(RuntimeError):
 MISSING_FEATURE_VALUE = "not given by LLM"
 
 ON_ERROR_POLICIES = ("fill", "raise")
+
+
+logger = logging.getLogger(__name__)
 
 
 class GenerationError(RuntimeError):
@@ -450,9 +454,9 @@ def _report_replaced_values(source: str, replaced: Dict[str, str], on_error: str
             f"{source} has values outside the allowed list: {replaced}"
         )
     if replaced:
-        print(
-            f"Warning: {source} has values outside the allowed list, "
-            f"saved as {MISSING_FEATURE_VALUE!r}: {replaced}"
+        logger.warning(
+            "%s has values outside the allowed list, saved as %r: %s",
+            source, MISSING_FEATURE_VALUE, replaced,
         )
 
 
@@ -517,9 +521,13 @@ def assign_feature_values_from_folder(
             modality-specific generation prompt. The discovered feature
             specification is appended automatically.
         on_error: ``"fill"`` (the default) saves ``not given by LLM`` for a
-            value outside a feature's allowed list and prints a warning.
-            ``"raise"`` raises [GenerationError][llm_feature_gen.generate.GenerationError]
-            at the first such value instead; the row is not written.
+            value outside a feature's allowed list and logs a warning to the
+            ``llm_feature_gen.generate`` logger; a file or row that fails is
+            skipped until ``failure_threshold`` is reached. ``"raise"`` raises
+            [GenerationError][llm_feature_gen.generate.GenerationError] at the
+            first such value, and at the first file or row that fails, instead;
+            the CSV then holds only the rows written before the error and is
+            incomplete.
 
     Returns:
         The path to the generated per-class CSV file.
@@ -529,7 +537,7 @@ def assign_feature_values_from_folder(
         ValueError: If tabular generation is attempted without ``text_column``
             or ``on_error`` is not a known policy.
         GenerationError: If ``on_error="raise"`` and a value is outside its
-            feature's allowed list.
+            feature's allowed list or a file or row fails.
     """
     if on_error not in ON_ERROR_POLICIES:
         raise ValueError(f"on_error must be one of {ON_ERROR_POLICIES}, got {on_error!r}.")
@@ -570,6 +578,16 @@ def assign_feature_values_from_folder(
     pd.DataFrame(columns=all_columns).to_csv(csv_path, index=False)
 
     consecutive_failures = 0
+
+    def _fail(source: str, reason: str) -> None:
+        """Count one failed file or row; with ``on_error="raise"`` stop at once."""
+        nonlocal consecutive_failures
+        consecutive_failures += 1
+        failure = _format_generation_failure(source, reason)
+        print(f"Error processing {failure}")
+        if on_error == "raise":
+            raise GenerationError(f"Error processing {failure}")
+        _check_failure_threshold(consecutive_failures, failure_threshold, failure)
 
     for filename in iterator:
         file_path = class_folder / filename
@@ -627,11 +645,7 @@ def assign_feature_values_from_folder(
                     except GenerationError:
                         raise
                     except Exception as e:
-                        consecutive_failures += 1
-                        row_source = f"{filename}__row_{idx}"
-                        last_failure = _format_generation_failure(row_source, str(e))
-                        print(f"Error processing {last_failure}")
-                        _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+                        _fail(f"{filename}__row_{idx}", str(e))
                         continue
 
                 continue  # skip default file-level logic
@@ -663,10 +677,7 @@ def assign_feature_values_from_folder(
                         **_provider_call_kwargs(provider, system_prompt, response_schema),
                     )
                 except Exception as e:
-                    consecutive_failures += 1
-                    last_failure = _format_generation_failure(filename, str(e))
-                    print(f"Error processing {last_failure}")
-                    _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+                    _fail(filename, str(e))
                     continue
 
             elif ext in image_exts:
@@ -682,10 +693,7 @@ def assign_feature_values_from_folder(
                         **_provider_call_kwargs(provider, system_prompt, response_schema),
                     )
                 except Exception as e:
-                    consecutive_failures += 1
-                    last_failure = _format_generation_failure(filename, str(e))
-                    print(f"Error processing {last_failure}")
-                    _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+                    _fail(filename, str(e))
                     continue
 
             elif ext in text_exts:
@@ -702,10 +710,7 @@ def assign_feature_values_from_folder(
                         **_provider_call_kwargs(provider, system_prompt, response_schema),
                     )
                 except Exception as e:
-                    consecutive_failures += 1
-                    last_failure = _format_generation_failure(filename, str(e))
-                    print(f"Error processing {last_failure}")
-                    _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+                    _fail(filename, str(e))
                     continue
 
             else:
@@ -714,19 +719,13 @@ def assign_feature_values_from_folder(
             try:
                 parsed = llm_resp[0]
             except Exception:
-                consecutive_failures += 1
-                last_failure = _format_generation_failure(filename, "empty_output: provider returned no output")
-                print(f"Error processing {last_failure}")
-                _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+                _fail(filename, "empty_output: provider returned no output")
                 continue
 
         except (GenerationCircuitBreakerError, GenerationError):
             raise
         except Exception as e:
-            consecutive_failures += 1
-            last_failure = _format_generation_failure(filename, f"input_preparation_error: {e}")
-            print(f"Error processing {last_failure}")
-            _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+            _fail(filename, f"input_preparation_error: {e}")
             continue
 
         # =========================================================
@@ -739,10 +738,7 @@ def assign_feature_values_from_folder(
         except GenerationError:
             raise
         except Exception as e:
-            consecutive_failures += 1
-            last_failure = _format_generation_failure(filename, str(e))
-            print(f"Error processing {last_failure}")
-            _check_failure_threshold(consecutive_failures, failure_threshold, last_failure)
+            _fail(filename, str(e))
             continue
             
         row = {
