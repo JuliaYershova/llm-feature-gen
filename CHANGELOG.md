@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Generated values that differ from an allowed value only by letter case or surrounding whitespace (for example `"High"` for `"high"`) are now stored as that allowed value instead of `not given by LLM`.
 - README contributor guidance now points to the contributing guide, changelog, and issue templates.
 - Project metadata now makes platform and interpreter support claims explicit for publication and review.
 - Optional text-parser failures now raise clearer dependency guidance for PDF, DOCX, and HTML inputs.
