@@ -1215,3 +1215,66 @@ def test_assign_feature_values_from_folder_starts_each_run_clean(
     assert len(df) == 1
     assert "other" in df.columns
     assert "feat1" not in df.columns
+
+
+@pytest.mark.parametrize(
+    "wrapper",
+    [
+        gen.generate_features_from_texts,
+        gen.generate_features_from_tabular,
+        gen.generate_features_from_images,
+        gen.generate_features_from_videos,
+    ],
+)
+def test_modality_generation_wrappers_accept_positional_discovered_features_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    wrapper,
+):
+    """Passing discovered_features_path positionally must not collide with the default."""
+    root = tmp_path / "dataset"
+    class_dir = root / "classA"
+    class_dir.mkdir(parents=True)
+    (class_dir / "doc.txt").write_text("sample text", encoding="utf-8")
+
+    schema_path = tmp_path / "custom_schema.json"
+    schema_path.write_text(
+        json.dumps({"proposed_features": [{"feature": "feat1"}]}),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "out"
+    monkeypatch.setattr(gen, "tqdm", None)
+
+    result = wrapper(root, schema_path, out_dir, provider=FakeProvider())
+    assert "classA" in result
+    df = pd.read_csv(result["classA"])
+    assert list(df["feat1"]) == ["txt"]
+
+
+def test_generate_features_from_videos_accepts_positional_use_audio(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Passing use_audio positionally to generate_features_from_videos must not collide."""
+    captured = {}
+
+    def fake_generate(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return {"ok": "1"}
+
+    monkeypatch.setattr(gen, "generate_features", fake_generate)
+
+    result = gen.generate_features_from_videos(
+        tmp_path,
+        tmp_path / "schema.json",
+        tmp_path / "out",
+        None,
+        None,
+        False,
+        "merged.csv",
+        False,
+    )
+    assert result == {"ok": "1"}
+    assert captured["kwargs"]["discovered_features_path"] == tmp_path / "schema.json"
+    assert captured["kwargs"]["use_audio"] is False
