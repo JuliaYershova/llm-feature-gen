@@ -72,3 +72,14 @@ generate_features_from_tabular(
     label_column="label",
 )
 ```
+
+You can also pass a custom schema path either by keyword or positionally to any modality wrapper (`generate_features_from_texts`, `generate_features_from_tabular`, `generate_features_from_images`, `generate_features_from_videos`):
+
+```python
+csv_paths = generate_features_from_texts(
+    "demo_texts",
+    "custom_outputs/my_schema.json",
+    output_dir="custom_outputs",
+    merge_to_single_csv=True,
+)
+```
