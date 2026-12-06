@@ -221,6 +221,30 @@ def test_build_generation_prompt_embeds_enum_lists_in_spec():
     assert "low" in built and "approved" in built
 
 
+def test_check_generation_features_reports_the_values_it_replaced():
+    spec = {"proposed_features": [
+        {"feature": "risk", "possible_values": ["low", "high"]},
+        {"feature": "summary"},
+    ]}
+
+    features, replaced = gen._check_generation_features({"risk": "not_applicable", "summary": "ok"}, spec)
+    assert features == {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}
+    assert replaced == {"risk": "not_applicable"}
+
+    # the missing value is an answer the model may give, listed or not
+    features, replaced = gen._check_generation_features(
+        {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}, spec
+    )
+    assert features == {"risk": gen.MISSING_FEATURE_VALUE, "summary": "ok"}
+    assert replaced == {}
+
+    listed = {"proposed_features": [{"feature": "risk", "possible_values": ["low", gen.MISSING_FEATURE_VALUE]}]}
+    assert gen._check_generation_features({"risk": gen.MISSING_FEATURE_VALUE}, listed)[1] == {}
+
+    assert gen._check_generation_features({"risk": "low", "summary": "ok"}, spec)[1] == {}
+
+
+
 def test_generation_response_schema_and_validation():
     spec = {
         "proposed_features": [

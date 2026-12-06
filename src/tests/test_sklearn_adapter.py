@@ -193,11 +193,12 @@ def test_llm_feature_transformer_without_batch_mode_handles_empty_responses():
         def text_features(self, text_list, prompt=None):
             return []
 
-    result = LLMFeatureTransformer(
-        provider=EmptyResponseProvider(),
-        discovered_features={"proposed_features": [{"feature": "topic"}]},
-        use_batch=False,
-    ).fit_transform(["need invoice"])
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        result = LLMFeatureTransformer(
+            provider=EmptyResponseProvider(),
+            discovered_features={"proposed_features": [{"feature": "topic"}]},
+            use_batch=False,
+        ).fit_transform(["need invoice"])
 
     assert result.to_dict(orient="records") == [{"topic": "not given by LLM"}]
 
@@ -302,6 +303,65 @@ def test_llm_feature_transformer_works_in_sklearn_pipeline():
     result = pipe.fit_transform(["need invoice", "cannot log in"])
 
     assert result.shape == (2, 2)
+
+class AlwaysRaisingProvider:
+    def text_features(self, text_list, prompt=None, system_prompt=None, response_schema=None):
+        raise RuntimeError("provider is down")
+
+
+def _classifier_pipeline(on_error):
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder
+    from sklearn.tree import DecisionTreeClassifier
+
+    return Pipeline(
+        [
+            (
+                "llm",
+                LLMFeatureTransformer(
+                    provider=AlwaysRaisingProvider(),
+                    discovered_features={"proposed_features": [{"feature": "topic"}]},
+                    retry_delay=0,
+                    show_progress=False,
+                    on_error=on_error,
+                ),
+            ),
+            ("onehot", OneHotEncoder(handle_unknown="ignore")),
+            ("tree", DecisionTreeClassifier()),
+        ]
+    )
+
+
+def test_a_pipeline_does_not_fit_when_every_request_fails_and_on_error_is_raise():
+    pytest.importorskip("sklearn")
+    from llm_feature_gen import GenerationError
+
+    with pytest.raises(GenerationError) as error:
+        _classifier_pipeline("raise").fit(["need invoice", "cannot log in"], ["billing", "access"])
+
+    assert error.value.failed_rows == [0, 1]
+
+
+def test_by_default_a_failed_transform_still_fills_but_says_so():
+    pytest.importorskip("sklearn")
+
+    pipeline = _classifier_pipeline("fill")
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        pipeline.fit(["need invoice", "cannot log in"], ["billing", "access"])
+
+    with pytest.warns(RuntimeWarning):
+        features = pipeline.named_steps["llm"].transform(["need invoice", "cannot log in"])
+    assert features["topic"].tolist() == ["not given by LLM", "not given by LLM"]
+    assert features.attrs["failed_rows"] == [0, 1]
+
+
+def test_on_error_is_a_parameter_that_clone_keeps():
+    pytest.importorskip("sklearn")
+    from sklearn.base import clone
+
+    assert LLMFeatureTransformer().on_error == "fill"
+    assert clone(LLMFeatureTransformer(on_error="raise")).get_params()["on_error"] == "raise"
+
 
 @pytest.mark.parametrize(
     "make_provider",
