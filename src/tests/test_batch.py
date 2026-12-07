@@ -817,6 +817,30 @@ def test_generate_features_from_texts_cached_writes_per_class_and_merged_csv(tmp
     assert all(call["prompt"].startswith("custom cached task") for call in provider.calls)
 
 
+def test_generate_features_from_texts_cached_passes_on_error_to_the_batch_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root = tmp_path / "root"
+    (root / "A").mkdir(parents=True)
+    (root / "A" / "a1.txt").write_text("alpha", encoding="utf-8")
+    discovered_path = tmp_path / "discovered.json"
+    discovered_path.write_text(json.dumps(discovered_features()), encoding="utf-8")
+    seen = []
+    real = batch_mod.generate_features_batch
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs["on_error"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(batch_mod, "generate_features_batch", spy)
+    for policy in ("fill", "raise"):
+        batch_mod.generate_features_from_texts_cached(
+            root_folder=root, discovered_features_path=discovered_path, provider=FakeBatchProvider(),
+            output_dir=tmp_path / "out", on_error=policy,
+        )
+    assert seen == ["fill", "raise"]
+
+
 def test_generate_features_from_texts_cached_uses_default_provider_and_custom_cache_without_merge(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

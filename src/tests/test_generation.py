@@ -220,7 +220,6 @@ def test_build_generation_prompt_embeds_enum_lists_in_spec():
     assert '"allowed_values"' in built
     assert "low" in built and "approved" in built
 
-
 def test_check_generation_features_reports_the_values_it_replaced():
     spec = {"proposed_features": [
         {"feature": "risk", "possible_values": ["low", "high"]},
@@ -310,6 +309,38 @@ def test_generation_writes_missing_value_for_inapplicable_enum(tmp_path: Path, m
     )
 
     assert pd.read_csv(csv_path)["flight_posture"].tolist() == [gen.MISSING_FEATURE_VALUE]
+
+
+def test_generation_reports_values_replaced_in_files_and_tabular_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+):
+    root = tmp_path / "root"
+    class_dir = root / "birds"
+    class_dir.mkdir(parents=True)
+    (class_dir / "bird.txt").write_text("The bird is perched.", encoding="utf-8")
+    (class_dir / "rows.csv").write_text("text,label\nrow-text,L1\n", encoding="utf-8")
+
+    class InapplicableProvider:
+        def text_features(self, *args, **kwargs):
+            return [{"flight_posture": "not_applicable"}]
+
+    monkeypatch.setattr(gen, "tqdm", lambda files, desc=None, unit=None: files)
+    csv_path = gen.assign_feature_values_from_folder(
+        root,
+        "birds",
+        {"proposed_features": [{"feature": "flight_posture", "possible_values": ["gliding"]}]},
+        provider=InapplicableProvider(),
+        output_dir=tmp_path / "out",
+        text_column="text",
+        label_column="label",
+    )
+
+    assert pd.read_csv(csv_path)["flight_posture"].tolist() == [gen.MISSING_FEATURE_VALUE] * 2
+    warnings = [r for r in caplog.records if r.name == "llm_feature_gen.generate" and r.levelname == "WARNING"]
+    out = "\n".join(r.getMessage() for r in warnings)
+    assert "bird.txt has values outside the allowed list" in out
+    assert "rows.csv__row_0 has values outside the allowed list" in out
+    assert "not_applicable" in out
 
 
 def test_assign_feature_values_from_folder_for_tabular_rows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -981,6 +1012,7 @@ def test_generate_features_and_wrappers(tmp_path: Path, monkeypatch: pytest.Monk
         failure_threshold,
         system_prompt,
         prompt,
+        on_error,
     ):
         csv_path = Path(output_dir) / f"{class_name}.csv"
         pd.DataFrame([{"File": f"{class_name}.txt", "Class": class_name, "feat1": "x", "raw_llm_output": "{}"}]).to_csv(
@@ -1239,3 +1271,117 @@ def test_assign_feature_values_from_folder_starts_each_run_clean(
     assert len(df) == 1
     assert "other" in df.columns
     assert "feat1" not in df.columns
+
+
+def test_assign_feature_values_from_folder_raises_on_replaced_values_when_asked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root = tmp_path / "root"
+    class_dir = root / "birds"
+    class_dir.mkdir(parents=True)
+    schema = {"proposed_features": [{"feature": "flight_posture", "possible_values": ["gliding"]}]}
+
+    class InapplicableProvider:
+        def text_features(self, *args, **kwargs):
+            return [{"flight_posture": "not_applicable"}]
+
+    monkeypatch.setattr(gen, "tqdm", lambda files, desc=None, unit=None: files)
+
+    def run(**kwargs):
+        return gen.assign_feature_values_from_folder(
+            root, "birds", schema, provider=InapplicableProvider(),
+            output_dir=tmp_path / "out", on_error="raise", **kwargs,
+        )
+
+    (class_dir / "bird.txt").write_text("The bird is perched.", encoding="utf-8")
+    with pytest.raises(gen.GenerationError, match="bird.txt has values outside the allowed list"):
+        run()
+
+    (class_dir / "bird.txt").unlink()
+    (class_dir / "rows.csv").write_text("text,label\nrow-text,L1\n", encoding="utf-8")
+    with pytest.raises(gen.GenerationError, match="rows.csv__row_0 has values outside the allowed list"):
+        run(text_column="text")
+
+    with pytest.raises(ValueError, match="on_error must be one of"):
+        gen.assign_feature_values_from_folder(
+            root, "birds", schema, provider=InapplicableProvider(), on_error="ignore"
+        )
+
+
+def test_generate_features_passes_on_error_to_the_folder_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    root = tmp_path / "root"
+    (root / "birds").mkdir(parents=True)
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(
+        json.dumps([{"proposed_features": [{"feature": "f", "possible_values": ["a"]}]}]), encoding="utf-8"
+    )
+    seen = []
+
+    def fake_assign(*args, **kwargs):
+        seen.append(kwargs["on_error"])
+        return tmp_path / "x.csv"
+
+    monkeypatch.setattr(gen, "assign_feature_values_from_folder", fake_assign)
+    gen.generate_features(root, schema_path, output_dir=tmp_path / "out", provider=object(), on_error="raise")
+    assert seen == ["raise"]
+
+
+def test_on_error_raise_stops_at_the_first_failing_file_and_names_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root = tmp_path / "root"
+    class_dir = root / "birds"
+    class_dir.mkdir(parents=True)
+    (class_dir / "a.txt").write_text("fine", encoding="utf-8")
+    (class_dir / "b.txt").write_text("broken", encoding="utf-8")
+    (class_dir / "c.txt").write_text("never reached", encoding="utf-8")
+    schema = {"proposed_features": [{"feature": "flight_posture", "possible_values": ["gliding"]}]}
+
+    class FailingProvider:
+        def __init__(self):
+            self.seen = []
+
+        def text_features(self, texts, *args, **kwargs):
+            self.seen.append(texts[0])
+            if texts[0] == "broken":
+                raise RuntimeError("provider down")
+            return [{"flight_posture": "gliding"}]
+
+    monkeypatch.setattr(gen, "tqdm", lambda files, desc=None, unit=None: files)
+    kwargs = dict(output_dir=tmp_path / "out", failure_threshold=None)
+
+    # the default skips the failed file quietly and carries on
+    provider = FailingProvider()
+    csv_path = gen.assign_feature_values_from_folder(root, "birds", schema, provider=provider, **kwargs)
+    assert pd.read_csv(csv_path)["File"].tolist() == ["a.txt", "c.txt"]
+
+    provider = FailingProvider()
+    with pytest.raises(gen.GenerationError, match="b.txt: provider down"):
+        gen.assign_feature_values_from_folder(
+            root, "birds", schema, provider=provider, on_error="raise", **kwargs
+        )
+    assert provider.seen == ["fine", "broken"]
+    assert pd.read_csv(tmp_path / "out" / "birds_feature_values.csv")["File"].tolist() == ["a.txt"]
+
+
+def test_on_error_raise_stops_at_the_first_failing_tabular_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    root = tmp_path / "root"
+    class_dir = root / "birds"
+    class_dir.mkdir(parents=True)
+    (class_dir / "rows.csv").write_text("text,label\nfirst,L1\nsecond,L1\n", encoding="utf-8")
+    schema = {"proposed_features": [{"feature": "flight_posture", "possible_values": ["gliding"]}]}
+
+    class FailingOnSecond:
+        def text_features(self, texts, *args, **kwargs):
+            if texts[0] == "second":
+                raise RuntimeError("provider down")
+            return [{"flight_posture": "gliding"}]
+
+    monkeypatch.setattr(gen, "tqdm", lambda files, desc=None, unit=None: files)
+    with pytest.raises(gen.GenerationError, match="rows.csv__row_1: provider down"):
+        gen.assign_feature_values_from_folder(
+            root, "birds", schema, provider=FailingOnSecond(), output_dir=tmp_path / "out",
+            text_column="text", label_column="label", on_error="raise",
+        )
