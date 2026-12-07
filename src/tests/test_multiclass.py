@@ -348,9 +348,11 @@ def test_generate_features_multiclass_validates_classes_and_delegates_path_input
         merged_csv_name="merged.csv",
         prompt="custom generation task",
         system_prompt="custom generation system",
+        on_error="raise",
     )
 
     assert result == {"A": "a.csv", "B": "b.csv"}
+    assert captured["on_error"] == "raise"
     assert captured["root_folder"] == root
     assert captured["discovered_features_path"] == discovered_path
     assert captured["classes"] == ["A", "B"]

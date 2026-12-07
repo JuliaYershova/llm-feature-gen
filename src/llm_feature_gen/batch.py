@@ -10,17 +10,19 @@ import logging
 import time
 import warnings
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import pandas as pd
 
 from .generate import (
     _build_prompt_for_generation,
     _build_generation_response_schema,
+    _check_generation_features,
     _extract_feature_names,
+    GenerationError,
     MISSING_FEATURE_VALUE,
+    ON_ERROR_POLICIES,
     _provider_call_kwargs,
-    _validate_generation_features,
     load_discovered_features,
     parse_json_from_markdown,
 )
@@ -33,7 +35,6 @@ except ImportError:  # pragma: no cover
     _tqdm = None
 
 logger = logging.getLogger(__name__)
-
 
 class BatchTextCache:
     """JSON-backed cache keyed by input text and discovered feature schema."""
@@ -161,6 +162,8 @@ def _generation_cache_hash(
     if provider_identity is None:
         return None
     payload = {
+        # Entries written before #84 may hold repaired values saved as an answer.
+        "cache_format": 2,
         "prompt": prompt,
         "system_prompt": system_prompt,
         "provider": provider_identity,
@@ -179,10 +182,16 @@ def _normalise_provider_response(response: Any) -> Dict[str, Any]:
     return {}
 
 
-def _validated_provider_response(response: Any, discovered_features: Dict[str, Any]) -> Dict[str, Any]:
-    """Normalize one provider response and ensure it matches the discovered schema."""
+def _checked_provider_response(
+    response: Any, discovered_features: Dict[str, Any]
+) -> Tuple[Dict[str, Any], Dict[str, str]]:
+    """Normalize one provider response and check it against the discovered schema.
+
+    Returns the features and the values that had to be replaced because they
+    were not on a feature's allowed list.
+    """
     inner = _normalise_provider_response(response)
-    return _validate_generation_features(inner, discovered_features)
+    return _check_generation_features(inner, discovered_features)
 
 
 def generate_features_batch(
@@ -197,6 +206,7 @@ def generate_features_batch(
     system_prompt: Optional[str] = None,
     prompt: Optional[str] = None,
     show_progress: bool = True,
+    on_error: str = "fill",
 ) -> pd.DataFrame:
     """Generate validated text features in chunks with optional caching.
 
@@ -210,6 +220,15 @@ def generate_features_batch(
 
     Status messages go to the ``llm_feature_gen.batch`` logger. The progress
 +   bar is shown only when ``show_progress`` is true and some texts are not cached.
+
+    ``on_error`` says what happens when a text gets no usable answer or an answer
+    has a value outside a feature's allowed list. With ``"fill"`` (the default) the
+    row keeps ``not given by LLM`` for those features. With ``"raise"`` a
+    ``GenerationError`` is raised instead, so nothing downstream is fitted on
+    placeholders. Either way the result has ``df.attrs["failed_rows"]`` (positions
+    of texts without a usable answer) and ``df.attrs["replaced_values"]`` (values
+    that were replaced, by position and feature name), which tell a failed row
+    from a text whose features are genuinely ``not given by LLM``.
     """
     provider = provider or OpenAIProvider()
     texts = list(texts)
@@ -217,6 +236,9 @@ def generate_features_batch(
 
     if batch_size < 1:
         raise ValueError("batch_size must be at least 1.")
+
+    if on_error not in ON_ERROR_POLICIES:
+        raise ValueError(f"on_error must be one of {ON_ERROR_POLICIES}, got {on_error!r}.")
 
     if len(texts) != len(labels):
         raise ValueError(f"texts and labels must have the same length ({len(texts)} vs {len(labels)})")
@@ -252,8 +274,11 @@ def generate_features_batch(
             cached = cache.get(text, features_hash)
             if cached is not None:
                 try:
-                    validated_cached = _validate_generation_features(cached, discovered_features)
+                    validated_cached, replaced_cached = _check_generation_features(cached, discovered_features)
+                    if replaced_cached:
+                        raise ValueError("cached answer has values outside the allowed list")
                 except ValueError:
+                    # An unusable answer is not a result: forget it and ask again.
                     cache.delete(text, features_hash, persist=False)
                     cache_changed = True
                 else:
@@ -275,6 +300,8 @@ def generate_features_batch(
         iterator = _tqdm(list(iterator), desc="Batch generation", unit="batch", total=total_batches)
 
     batch_responses: Dict[int, Dict[str, Any]] = {}
+    failed_rows: List[int] = []
+    replaced_values: Dict[int, Dict[str, str]] = {}
 
     for batch_start in iterator:
         batch_indices = indices_to_process[batch_start: batch_start + batch_size]
@@ -305,11 +332,22 @@ def generate_features_batch(
                 responses = [{}] * len(batch_texts)
                 batch_failed = True
 
+        if len(responses) != len(batch_texts):
+            # Answers are matched to texts by position, so a different number of
+            # answers cannot be attached to any text. Ask for each text on its own.
+            logger.warning(
+                "Provider returned %d answers for %d texts; asking for each text separately.",
+                len(responses),
+                len(batch_texts),
+            )
+            responses = [{}] * len(batch_texts)
+
         cache_changed = False
         for local_pos, global_index in enumerate(batch_indices):
-            parsed = responses[local_pos] if local_pos < len(responses) else {}
+            parsed = responses[local_pos]
+            replaced: Dict[str, str] = {}
             try:
-                inner = _validated_provider_response(parsed, discovered_features)
+                inner, replaced = _checked_provider_response(parsed, discovered_features)
             except ValueError as exc:
                 logger.warning("Invalid batch response for text_%d: %s", global_index, exc)
                 if batch_failed:
@@ -323,23 +361,50 @@ def generate_features_batch(
                             response_schema,
                             system_prompt,
                         )[0]
-                        inner = _validated_provider_response(retry_response, discovered_features)
+                        inner, replaced = _checked_provider_response(retry_response, discovered_features)
                     except Exception as retry_exc:
                         logger.warning("Retry failed for text_%d: %s", global_index, retry_exc)
                         inner = None
 
             if inner is None:
                 batch_responses[global_index] = {}
+                failed_rows.append(global_index)
                 continue
 
             batch_responses[global_index] = inner
 
-            if cache is not None:
+            if replaced:
+                replaced_values[global_index] = replaced
+                # The row keeps the missing value, but it is not a successful answer:
+                # leave it out of the cache so a recovered provider can be asked again.
+                logger.info(
+                    "text_%d: values outside the allowed list were replaced by %r and the answer was not cached: %s",
+                    global_index,
+                    MISSING_FEATURE_VALUE,
+                    replaced,
+                )
+            elif cache is not None:
                 cache.set(texts[global_index], features_hash, inner, persist=False)
                 cache_changed = True
 
         if cache is not None and cache_changed:
             cache.save()
+
+    failed_rows.sort()
+    if on_error == "raise" and (failed_rows or replaced_values):
+        raise GenerationError(
+            f"{len(failed_rows)} of {len(texts)} texts got no usable answer and "
+            f"{len(replaced_values)} had values outside the allowed list.",
+            failed_rows,
+            replaced_values,
+        )
+    if texts and len(failed_rows) == len(texts):
+        warnings.warn(
+            "No text got a usable answer, so every feature is "
+            f"{MISSING_FEATURE_VALUE!r}. Pass on_error='raise' to stop instead.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     rows: List[Dict[str, Any]] = []
     for index in range(len(texts)):
@@ -354,6 +419,8 @@ def generate_features_batch(
         rows.append(row)
 
     df = pd.DataFrame(rows, columns=all_columns)
+    df.attrs["failed_rows"] = failed_rows
+    df.attrs["replaced_values"] = replaced_values
 
     if output_csv is not None:
         output_path = Path(output_csv)
@@ -376,11 +443,13 @@ def generate_features_from_texts_cached(
     cache_file: Optional[Union[str, Path]] = None,
     system_prompt: Optional[str] = None,
     prompt: Optional[str] = None,
+    on_error: str = "fill",
 ) -> Dict[str, str]:
     """Generate cached text features with optional task and system prompts.
 
     ``prompt`` replaces the bundled generation task; ``system_prompt`` controls
     model behavior. The discovered feature specification remains automatic.
+    ``on_error`` is passed on to :func:`generate_features_batch`.
     """
     root_folder = Path(root_folder)
     output_dir = Path(output_dir)
@@ -415,6 +484,7 @@ def generate_features_from_texts_cached(
             cache=cache,
             system_prompt=system_prompt,
             prompt=prompt,
+            on_error=on_error,
         )
         df["File"] = [file.name for file in files]
         df.to_csv(class_csv, index=False)
