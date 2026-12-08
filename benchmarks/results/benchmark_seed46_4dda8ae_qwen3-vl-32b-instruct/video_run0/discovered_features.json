@@ -1,0 +1,125 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "swimming_stroke_pattern",
+        "description": "The distinct arm and body motion pattern during swimming, including the rhythm and coordination of limbs, which varies significantly between different swimming techniques.",
+        "possible_values": [
+          "alternating_arm_pull",
+          "simultaneous_arm_pull",
+          "breaststroke_glide",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_position_during_swim",
+        "description": "Whether the swimmer's head remains submerged, lifts periodically, or is held high above water, which is characteristic of different strokes.",
+        "possible_values": [
+          "submerged_head",
+          "periodic_head_lift",
+          "head_above_water",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "body_orientation_in_water",
+        "description": "The alignment of the swimmer's body relative to the water surface, such as horizontal, vertical, or angled, which differs between swimming and diving actions.",
+        "possible_values": [
+          "horizontal",
+          "vertical",
+          "angled",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "entry_into_water",
+        "description": "How the subject enters the water—whether with a splash, a dive, or a jump—indicating the nature of the action.",
+        "possible_values": [
+          "splash_entry",
+          "dive_entry",
+          "jump_entry",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "water_surface_disturbance",
+        "description": "The pattern and intensity of ripples, splashes, or waves created on the water surface during the action, which varies by motion type.",
+        "possible_values": [
+          "minimal_disturbance",
+          "moderate_splash",
+          "large_splash",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "starting_position",
+        "description": "The initial position of the subject before the action begins, such as standing on a platform, floating, or in mid-air.",
+        "possible_values": [
+          "standing_on_platform",
+          "in_mid_air",
+          "in_water",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "environment_type",
+        "description": "The setting in which the action occurs, such as an indoor pool, outdoor pool, natural body of water, or cliffside, which influences the context of the activity.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_water_body",
+          "cliffside"
+        ]
+      },
+      {
+        "feature": "presence_of_diving_board_or_platform",
+        "description": "Whether a diving board, platform, or cliff is visible and used as a launch point for the action.",
+        "possible_values": [
+          "present",
+          "absent",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "action_duration",
+        "description": "The time span of the main action from start to end, which can be short for diving or longer for swimming.",
+        "possible_values": [
+          "very_short",
+          "short",
+          "medium",
+          "long"
+        ]
+      },
+      {
+        "feature": "swimmer_body_rotation",
+        "description": "The degree and pattern of body rotation during the action, such as minimal rotation in front crawl or significant rotation in breaststroke.",
+        "possible_values": [
+          "minimal_rotation",
+          "moderate_rotation",
+          "significant_rotation",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "arm_movement_synchronization",
+        "description": "Whether the arms move in unison or alternately, which is a key differentiator between swimming strokes.",
+        "possible_values": [
+          "synchronized",
+          "alternating",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "leg_movement_pattern",
+        "description": "The pattern of leg motion, such as flutter kicks, dolphin kicks, or frog kicks, which varies by stroke or diving technique.",
+        "possible_values": [
+          "flutter_kick",
+          "dolphin_kick",
+          "frog_kick",
+          "no_leg_movement",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

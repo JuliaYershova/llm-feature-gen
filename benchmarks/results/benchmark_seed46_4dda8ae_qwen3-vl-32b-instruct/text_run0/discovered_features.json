@@ -1,0 +1,124 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "event_type",
+        "description": "The nature of the core event or situation described — whether it's a competitive outcome, a financial report, a technological development, or a geopolitical incident — helps distinguish the underlying domain.",
+        "possible_values": [
+          "competitive_outcome",
+          "financial_report",
+          "technological_development",
+          "geopolitical_incident"
+        ]
+      },
+      {
+        "feature": "primary_entity_type",
+        "description": "The main subject of the text — whether it's a sports team, a corporation, a government body, or a scientific institution — provides strong cues about the category.",
+        "possible_values": [
+          "sports_team",
+          "corporation",
+          "government_body",
+          "scientific_institution"
+        ]
+      },
+      {
+        "feature": "numerical_data_presence",
+        "description": "Presence and type of numerical data (e.g., percentages, prices, scores) indicate the focus: sports scores, financial metrics, or scientific measurements.",
+        "possible_values": [
+          "scores",
+          "financial_metrics",
+          "scientific_measurements",
+          "no_numerical_data"
+        ]
+      },
+      {
+        "feature": "urgency_level",
+        "description": "The immediacy or time sensitivity of the information — breaking news, ongoing developments, or retrospective analysis — varies by domain.",
+        "possible_values": [
+          "breaking",
+          "ongoing",
+          "retrospective",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "narrative_structure",
+        "description": "Whether the text follows a story arc (e.g., conflict-resolution in sports), a report format (e.g., earnings), or a technical description (e.g., system integration).",
+        "possible_values": [
+          "story_arc",
+          "report_format",
+          "technical_description",
+          "event_summary"
+        ]
+      },
+      {
+        "feature": "geographic_scope",
+        "description": "The spatial focus — local, national, international, or global — often correlates with the category, especially in world and business news.",
+        "possible_values": [
+          "local",
+          "national",
+          "international",
+          "global"
+        ]
+      },
+      {
+        "feature": "action_orientation",
+        "description": "Whether the text emphasizes action (e.g., a game, a recall, a fire) or analysis (e.g., a report, a prediction).",
+        "possible_values": [
+          "action_driven",
+          "analysis_driven",
+          "mixed"
+        ]
+      },
+      {
+        "feature": "institutional_context",
+        "description": "The institutional setting — healthcare, finance, government, or technology — provides context for the content.",
+        "possible_values": [
+          "healthcare",
+          "finance",
+          "government",
+          "technology"
+        ]
+      },
+      {
+        "feature": "market_reference",
+        "description": "Mentions of markets, stocks, commodities, or economic indicators are strong indicators of business or world news.",
+        "possible_values": [
+          "stock_market",
+          "commodity_market",
+          "economic_indicator",
+          "no_market_reference"
+        ]
+      },
+      {
+        "feature": "scientific_technical_terms",
+        "description": "Use of specialized terminology related to science, engineering, or technology distinguishes SciTech from other domains.",
+        "possible_values": [
+          "high",
+          "moderate",
+          "low",
+          "none"
+        ]
+      },
+      {
+        "feature": "human_actor_focus",
+        "description": "Whether the text centers on individuals (e.g., athletes, executives) or abstract entities (e.g., systems, institutions).",
+        "possible_values": [
+          "individuals",
+          "institutions",
+          "systems",
+          "mixed"
+        ]
+      },
+      {
+        "feature": "outcome_emphasis",
+        "description": "Whether the text emphasizes a result (e.g., win/loss, profit/loss, success/failure) or a process (e.g., development, integration).",
+        "possible_values": [
+          "result_oriented",
+          "process_oriented",
+          "mixed"
+        ]
+      }
+    ]
+  }
+]

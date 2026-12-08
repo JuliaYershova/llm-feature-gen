@@ -1,0 +1,122 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "initial_body_orientation",
+        "description": "The orientation of the swimmer's body relative to the water surface at the start of the action, which distinguishes horizontal swimming from vertical diving.",
+        "possible_values": [
+          "horizontal_face_up",
+          "horizontal_face_down",
+          "vertical_upright",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "arm_movement_pattern",
+        "description": "The specific kinematic pattern of the arms, distinguishing the alternating over-head motion of one stroke from the simultaneous recovery of another.",
+        "possible_values": [
+          "alternating_overhead",
+          "simultaneous_sweep",
+          "static_hanging",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "leg_movement_pattern",
+        "description": "The rhythmic motion of the legs, distinguishing the continuous flutter of one stroke from the whip-like motion of another.",
+        "possible_values": [
+          "continuous_flutter",
+          "whip_kick",
+          "static_hanging",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_position_relative_to_water",
+        "description": "The vertical position of the head, which is a key differentiator between the breathing patterns of the two swimming styles.",
+        "possible_values": [
+          "submerged",
+          "periodically_above",
+          "consistently_above",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "presence_of_elevation",
+        "description": "Whether the subject starts from a significant height above the water, which separates diving activities from swimming.",
+        "possible_values": [
+          "high_platform",
+          "low_platform",
+          "water_level",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "background_environment",
+        "description": "The physical setting of the activity, distinguishing controlled pool environments from natural outdoor terrain.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_cliff",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "action_duration",
+        "description": "The temporal length of the primary action, which is typically short and ballistic for diving versus sustained and rhythmic for swimming.",
+        "possible_values": [
+          "sustained_rhythmic",
+          "short_ballistic",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "trajectory_type",
+        "description": "The path of the subject through the medium, distinguishing linear horizontal movement from vertical or parabolic descent.",
+        "possible_values": [
+          "linear_horizontal",
+          "vertical_descent",
+          "parabolic_arc",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "body_alignment",
+        "description": "The alignment of the body segments, distinguishing the extended streamline of diving from the flexed or rotating positions of swimming.",
+        "possible_values": [
+          "extended_streamline",
+          "flexed_rotating",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "interaction_with_water_surface",
+        "description": "How the subject interacts with the water surface, distinguishing the continuous displacement of swimming from the single impact of diving.",
+        "possible_values": [
+          "continuous_displacement",
+          "single_impact",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "presence_of_lane_markers",
+        "description": "The visibility of pool infrastructure like lane ropes, which is a strong indicator of a swimming pool environment versus a natural one.",
+        "possible_values": [
+          "visible",
+          "not_visible",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "subject_visibility",
+        "description": "Whether the subject is fully visible or partially obscured by the medium, which varies between the surface swimming and the underwater phase of diving.",
+        "possible_values": [
+          "fully_visible",
+          "partially_submerged",
+          "fully_submerged",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

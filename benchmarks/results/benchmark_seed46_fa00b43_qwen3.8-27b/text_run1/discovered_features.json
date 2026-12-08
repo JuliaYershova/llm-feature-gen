@@ -1,0 +1,146 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "primary_domain_focus",
+        "description": "Identifies the central subject matter of the text, which is the most direct differentiator between the four categories. Business texts focus on corporate actions and markets; SciTech on technology and science; Sports on athletic competition; World on geopolitics and society.",
+        "possible_values": [
+          "corporate_market_activity",
+          "scientific_technological_development",
+          "athletic_competition_performance",
+          "geopolitical_social_event"
+        ]
+      },
+      {
+        "feature": "actor_type",
+        "description": "Describes the primary entity driving the narrative. Corporations and financial instruments dominate business; individuals (athletes) dominate sports; governments and international bodies dominate world news; tech companies and researchers dominate sci-tech.",
+        "possible_values": [
+          "corporation_or_institution",
+          "individual_athlete_or_team",
+          "government_or_state_actor",
+          "tech_company_or_researcher"
+        ]
+      },
+      {
+        "feature": "narrative_tense_and_aspect",
+        "description": "Captures the temporal orientation of the event. Business and World news often report on completed decisions or ongoing political shifts; Sports reports on match results or injuries; SciTech reports on product releases or discoveries.",
+        "possible_values": [
+          "completed_transaction_or_decision",
+          "match_result_or_injury_report",
+          "product_release_or_discovery",
+          "ongoing_political_development"
+        ]
+      },
+      {
+        "feature": "quantitative_data_density",
+        "description": "Measures the presence of specific numerical metrics. Business texts are high in financial figures (stock prices, job cuts); Sports in scores and rankings; SciTech in technical specs or user counts; World news often has lower density or focuses on qualitative political outcomes.",
+        "possible_values": [
+          "high_financial_metrics",
+          "high_score_and_ranking_metrics",
+          "moderate_technical_metrics",
+          "low_or_qualitative_metrics"
+        ]
+      },
+      {
+        "feature": "linguistic_register",
+        "description": "Assesses the formality and jargon level. Business uses financial terminology; Sports uses play-by-play or injury terminology; SciTech uses technical or engineering terms; World news uses diplomatic or legal terminology.",
+        "possible_values": [
+          "financial_and_corporate_jargon",
+          "athletic_and_game_specific_terms",
+          "technical_and_engineering_terms",
+          "diplomatic_and_legal_terms"
+        ]
+      },
+      {
+        "feature": "intent_and_purpose",
+        "description": "Identifies the communicative goal. Business informs investors/consumers of value changes; Sports informs fans of outcomes; SciTech informs users/researchers of capabilities; World informs citizens of political/social changes.",
+        "possible_values": [
+          "inform_market_value_change",
+          "report_competition_outcome",
+          "announce_technical_capability",
+          "report_political_social_shift"
+        ]
+      },
+      {
+        "feature": "scope_of_impact",
+        "description": "Describes the breadth of the affected population. Business impacts shareholders/employees; Sports impacts fans/teams; SciTech impacts users/industry; World impacts nations/regions/populations.",
+        "possible_values": [
+          "corporate_stakeholders",
+          "athletic_community",
+          "technology_users_or_industry",
+          "national_or_global_population"
+        ]
+      },
+      {
+        "feature": "causal_structure",
+        "description": "Analyzes how cause and effect are presented. Business often links market reactions to corporate news; Sports links performance to skill/injury; SciTech links product features to user benefit; World links political actions to societal consequences.",
+        "possible_values": [
+          "market_reaction_to_corporate_news",
+          "performance_driven_by_skill_or_injury",
+          "feature_driven_by_technology",
+          "consequence_driven_by_political_action"
+        ]
+      },
+      {
+        "feature": "presence_of_competitive_element",
+        "description": "Checks for explicit competition. Sports is defined by it; Business has market competition but often framed as corporate strategy; SciTech has product competition; World has geopolitical rivalry but often framed as conflict/diplomacy.",
+        "possible_values": [
+          "explicit_athletic_competition",
+          "market_competition_or_strategy",
+          "product_or_technology_competition",
+          "geopolitical_rivalry_or_conflict"
+        ]
+      },
+      {
+        "feature": "emotional_tone",
+        "description": "Evaluates the affective charge. Sports can be dramatic or celebratory; Business is neutral/analytical; SciTech is informative/neutral; World can be serious, urgent, or somber.",
+        "possible_values": [
+          "dramatic_or_celebratory",
+          "neutral_analytical",
+          "informative_neutral",
+          "serious_urgent_or_somber"
+        ]
+      },
+      {
+        "feature": "specificity_of_entity",
+        "description": "Assesses whether the subject is a specific named entity or a general concept. Sports and Business often name specific teams/companies; SciTech names specific products; World names specific countries/leaders.",
+        "possible_values": [
+          "specific_team_or_athlete",
+          "specific_company_or_brand",
+          "specific_product_or_technology",
+          "specific_country_or_leader"
+        ]
+      },
+      {
+        "feature": "temporal_urgency",
+        "description": "Measures the immediacy of the event. Sports and Business often report on 'now' or 'today'; SciTech on recent releases; World on ongoing or historical developments.",
+        "possible_values": [
+          "immediate_match_or_market_event",
+          "recent_product_or_discovery",
+          "ongoing_political_process",
+          "historical_or_long_term_trend"
+        ]
+      },
+      {
+        "feature": "abstract_vs_concrete",
+        "description": "Distinguishes between abstract concepts (policy, strategy) and concrete events (goals, stock prices). Business and World often mix both; Sports is concrete; SciTech is concrete (product) but can be abstract (theory).",
+        "possible_values": [
+          "concrete_event_or_transaction",
+          "concrete_athletic_action",
+          "concrete_technical_spec",
+          "abstract_policy_or_strategy"
+        ]
+      },
+      {
+        "feature": "regulatory_or_governance_context",
+        "description": "Checks for involvement of rules, laws, or regulations. World news is high here; Business has regulatory approvals; SciTech has standards/compliance; Sports has rules/referees.",
+        "possible_values": [
+          "governmental_regulation_or_law",
+          "corporate_governance_or_policy",
+          "technical_standard_or_compliance",
+          "sporting_rules_or_officiating"
+        ]
+      }
+    ]
+  }
+]

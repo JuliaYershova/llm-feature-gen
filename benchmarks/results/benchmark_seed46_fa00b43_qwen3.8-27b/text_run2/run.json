@@ -1,0 +1,51 @@
+{
+  "modality": "text",
+  "run": 2,
+  "n_features": 14,
+  "schema_structure_validity_%": 100.0,
+  "n_generated": 240,
+  "n_failed": 0,
+  "idle_power_W": {
+    "0": 82.27,
+    "1": 87.97,
+    "2": 90.21
+  },
+  "discovery": {
+    "time_s": 21.8,
+    "tokens": {
+      "calls": 1,
+      "prompt_tokens": 1233,
+      "completion_tokens": 1609,
+      "total_tokens": 2842
+    },
+    "kWh": 0.00131,
+    "cost_CZK": 0.009,
+    "cost_USD": 0.00036,
+    "new_procs": 0,
+    "gpus": [
+      0,
+      1,
+      2
+    ]
+  },
+  "generation": {
+    "time_s": 719.5,
+    "tokens": {
+      "calls": 240,
+      "prompt_tokens": 494690,
+      "completion_tokens": 52546,
+      "total_tokens": 547236
+    },
+    "kWh": 0.04614,
+    "cost_CZK": 0.3,
+    "cost_USD": 0.01276,
+    "new_procs": 0,
+    "gpus": [
+      0,
+      1,
+      2
+    ]
+  },
+  "time_per_100_s": 299.8,
+  "cost_per_100_USD": 0.00532
+}

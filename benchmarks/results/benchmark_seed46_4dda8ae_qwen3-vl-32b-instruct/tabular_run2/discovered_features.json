@@ -1,0 +1,112 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "age_group",
+        "description": "Age ranges correlate with income potential; younger individuals may have lower earnings, while middle-aged individuals may have higher earnings due to experience.",
+        "possible_values": [
+          "young",
+          "middle",
+          "older"
+        ]
+      },
+      {
+        "feature": "education_level",
+        "description": "Higher education levels (e.g., Bachelors, Prof-school) are associated with higher income potential compared to HS-grad or lower.",
+        "possible_values": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      {
+        "feature": "workclass_type",
+        "description": "Government or self-employed roles may have different income distributions compared to private sector jobs.",
+        "possible_values": [
+          "government",
+          "private",
+          "self_employed"
+        ]
+      },
+      {
+        "feature": "marital_status",
+        "description": "Marital status can influence income, with married individuals often having higher earnings due to dual incomes or stability.",
+        "possible_values": [
+          "married",
+          "single",
+          "separated"
+        ]
+      },
+      {
+        "feature": "occupation_category",
+        "description": "Occupations like Prof-specialty or Exec-managerial tend to be higher-paying than Sales or Other-service.",
+        "possible_values": [
+          "professional",
+          "managerial",
+          "service",
+          "sales"
+        ]
+      },
+      {
+        "feature": "capital_gain_presence",
+        "description": "Presence of capital gain indicates investment income, which is often associated with higher overall income.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      },
+      {
+        "feature": "hours_per_week",
+        "description": "Higher weekly hours may correlate with higher income, especially in full-time roles.",
+        "possible_values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "feature": "relationship_status",
+        "description": "Being a husband or spouse may indicate household income sharing or dual-income dynamics, affecting overall income level.",
+        "possible_values": [
+          "spouse",
+          "unmarried",
+          "child"
+        ]
+      },
+      {
+        "feature": "race",
+        "description": "Historical and systemic factors may influence income levels across racial groups.",
+        "possible_values": [
+          "white",
+          "black",
+          "other"
+        ]
+      },
+      {
+        "feature": "sex",
+        "description": "Gender can be associated with income disparities due to occupational segregation or wage gaps.",
+        "possible_values": [
+          "male",
+          "female"
+        ]
+      },
+      {
+        "feature": "native_country",
+        "description": "Being native to the United-States may correlate with higher income due to access to better opportunities.",
+        "possible_values": [
+          "united_states",
+          "other"
+        ]
+      },
+      {
+        "feature": "education_num_range",
+        "description": "Numerical education level (education-num) directly reflects years of schooling, which correlates with income.",
+        "possible_values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    ]
+  }
+]

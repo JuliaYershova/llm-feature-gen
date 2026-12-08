@@ -1,0 +1,115 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "age_group",
+        "description": "Age ranges correlate with income potential; younger individuals may be early in career, while older individuals may have accumulated wealth or be retired.",
+        "possible_values": [
+          "young",
+          "middle_age",
+          "senior"
+        ]
+      },
+      {
+        "feature": "education_level",
+        "description": "Higher education levels are associated with higher income potential due to access to professional roles.",
+        "possible_values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "feature": "occupation_type",
+        "description": "Certain occupations (e.g., professional specialties) are associated with higher income compared to manual or service roles.",
+        "possible_values": [
+          "manual",
+          "service",
+          "professional",
+          "other"
+        ]
+      },
+      {
+        "feature": "marital_status",
+        "description": "Marital status may influence income through dual-earner households or financial responsibilities.",
+        "possible_values": [
+          "single",
+          "married",
+          "divorced",
+          "widowed"
+        ]
+      },
+      {
+        "feature": "capital_gain_presence",
+        "description": "Presence of capital gains indicates investment activity, which is more common among higher-income individuals.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      },
+      {
+        "feature": "capital_gain_magnitude",
+        "description": "The size of capital gains can reflect wealth accumulation and investment capacity, distinguishing income levels.",
+        "possible_values": [
+          "low",
+          "medium",
+          "high",
+          "none"
+        ]
+      },
+      {
+        "feature": "workclass_type",
+        "description": "Self-employment or private sector roles may offer higher income potential compared to government or other sectors.",
+        "possible_values": [
+          "private",
+          "self_employed",
+          "government",
+          "other"
+        ]
+      },
+      {
+        "feature": "hours_per_week",
+        "description": "Higher weekly hours may correlate with higher income, especially in hourly or labor-intensive jobs.",
+        "possible_values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "feature": "relationship_status",
+        "description": "Being a husband or spouse may indicate household income responsibility, potentially linked to higher earnings.",
+        "possible_values": [
+          "in_family",
+          "not_in_family",
+          "head_of_household"
+        ]
+      },
+      {
+        "feature": "race_category",
+        "description": "Historical and systemic factors may influence income distribution across racial groups.",
+        "possible_values": [
+          "white",
+          "black",
+          "other"
+        ]
+      },
+      {
+        "feature": "sex",
+        "description": "Gender may correlate with income due to occupational segregation or wage gaps.",
+        "possible_values": [
+          "male",
+          "female"
+        ]
+      },
+      {
+        "feature": "native_country",
+        "description": "Being native to the United States may correlate with higher income due to access to better opportunities.",
+        "possible_values": [
+          "united_states",
+          "non_united_states"
+        ]
+      }
+    ]
+  }
+]

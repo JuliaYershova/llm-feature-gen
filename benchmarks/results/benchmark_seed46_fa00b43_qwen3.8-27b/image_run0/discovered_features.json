@@ -1,0 +1,118 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "beak_shape",
+        "description": "The geometry of the bill, specifically the length relative to the head and the curvature of the upper mandible, varies significantly between the species.",
+        "possible_values": [
+          "short_conical",
+          "long_heavy_curved",
+          "long_straight",
+          "medium_straight"
+        ]
+      },
+      {
+        "feature": "tail_shape",
+        "description": "The contour of the tail feathers when closed or in flight distinguishes the species, ranging from pointed to wedge-shaped to rounded.",
+        "possible_values": [
+          "pointed",
+          "wedge_shaped",
+          "rounded",
+          "square"
+        ]
+      },
+      {
+        "feature": "throat_feather_texture",
+        "description": "The texture of the feathers on the throat and upper chest, which can be smooth and sleek or distinctly shaggy and spiky.",
+        "possible_values": [
+          "smooth_sleek",
+          "shaggy_spiky",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "body_size_relative",
+        "description": "The overall scale of the bird relative to its environment or other birds, distinguishing the smaller species from the larger ones.",
+        "possible_values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "feature": "plumage_coloration",
+        "description": "The base color of the feathers, which can be uniform black, iridescent, or a duller brownish-grey.",
+        "possible_values": [
+          "uniform_black",
+          "iridescent_blue_purple",
+          "brownish_grey",
+          "dark_grey"
+        ]
+      },
+      {
+        "feature": "head_shape",
+        "description": "The profile of the head, which can be rounded and compact or elongated and sloping.",
+        "possible_values": [
+          "rounded_compact",
+          "elongated_sloping",
+          "angular"
+        ]
+      },
+      {
+        "feature": "leg_length",
+        "description": "The length of the legs relative to the body size, which is a key differentiator between the smaller and larger species.",
+        "possible_values": [
+          "short",
+          "medium",
+          "long"
+        ]
+      },
+      {
+        "feature": "wing_length",
+        "description": "The length of the wings relative to the tail, which can be short and rounded or long and pointed.",
+        "possible_values": [
+          "short_rounded",
+          "long_pointed",
+          "medium"
+        ]
+      },
+      {
+        "feature": "eye_color",
+        "description": "The color of the iris, which can be dark, light, or a specific shade like yellow or red.",
+        "possible_values": [
+          "dark",
+          "light",
+          "yellow",
+          "red"
+        ]
+      },
+      {
+        "feature": "beak_thickness",
+        "description": "The robustness of the bill, which can be thin and delicate or thick and heavy.",
+        "possible_values": [
+          "thin_delicate",
+          "thick_heavy",
+          "medium"
+        ]
+      },
+      {
+        "feature": "body_posture",
+        "description": "The typical posture of the bird, which can be upright and alert or hunched and relaxed.",
+        "possible_values": [
+          "upright_alert",
+          "hunched_relaxed",
+          "horizontal"
+        ]
+      },
+      {
+        "feature": "tail_length",
+        "description": "The length of the tail relative to the body, which can be short, medium, or long.",
+        "possible_values": [
+          "short",
+          "medium",
+          "long"
+        ]
+      }
+    ]
+  }
+]

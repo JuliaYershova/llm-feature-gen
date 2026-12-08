@@ -1,0 +1,148 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "primary_domain_focus",
+        "description": "Identifies the central subject matter of the text, which is the most direct differentiator between the four categories. Business texts focus on corporate actions and markets; Sports on athletic competition; SciTech on technology/science; World on geopolitical events.",
+        "possible_values": [
+          "corporate_market_activity",
+          "athletic_competition",
+          "technological_scientific_development",
+          "geopolitical_international_affairs",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "presence_of_quantitative_performance_metrics",
+        "description": "Sports texts are uniquely characterized by specific numerical scores, rankings, or statistical outcomes (e.g., '56-35', '2-under 70'). Business texts have numbers but they are financial (prices, output), not performance scores in a competitive sense.",
+        "possible_values": [
+          "competitive_score_or_ranking",
+          "financial_figure_or_price",
+          "casualty_or_arrest_count",
+          "no_specific_metrics"
+        ]
+      },
+      {
+        "feature": "actor_type",
+        "description": "The primary agent driving the narrative. Business texts feature corporations or banks; Sports feature athletes or teams; World features governments, police, or international bodies; SciTech features researchers or tech companies (though often overlapping with business, the intent differs).",
+        "possible_values": [
+          "corporation_or_bank",
+          "athlete_or_team",
+          "government_or_police_force",
+          "researcher_or_tech_entity",
+          "general_public"
+        ]
+      },
+      {
+        "feature": "narrative_tense_and_temporality",
+        "description": "Sports and World news often report on immediate, completed events with a sense of urgency or finality ('won', 'arrested'). Business news often reports on ongoing trends, decisions, or future implications ('orders', 'likely to resume').",
+        "possible_values": [
+          "immediate_event_report",
+          "ongoing_trend_analysis",
+          "future_projection_or_speculation",
+          "historical_contextualization"
+        ]
+      },
+      {
+        "feature": "linguistic_register_and_tone",
+        "description": "Sports headlines often use informal, punchy, or metaphorical language ('Hoop-la', 'Rip', 'Full-court press'). Business and World news tend to be more formal and neutral. SciTech may be technical or explanatory.",
+        "possible_values": [
+          "informal_metaphorical",
+          "formal_neutral",
+          "technical_explanatory",
+          "urgent_alert"
+        ]
+      },
+      {
+        "feature": "intent_of_communication",
+        "description": "The goal of the text. Business: inform about market/corporate changes. Sports: report outcome of competition. World: report on security/political developments. SciTech: explain a discovery or product feature.",
+        "possible_values": [
+          "inform_market_participants",
+          "report_competition_result",
+          "report_security_or_political_event",
+          "explain_technology_or_science"
+        ]
+      },
+      {
+        "feature": "specificity_of_entity_reference",
+        "description": "Business texts often name specific companies (CIBC, AT&T). Sports name specific teams/players. World texts name specific countries/regions. SciTech may name specific technologies or institutions. This helps distinguish when the domain is ambiguous.",
+        "possible_values": [
+          "named_corporate_entity",
+          "named_sports_team_or_player",
+          "named_nation_or_region",
+          "named_technology_or_product",
+          "generic_reference"
+        ]
+      },
+      {
+        "feature": "presence_of_regulatory_or_legal_context",
+        "description": "World news often involves law enforcement, arrests, or international treaties. Business news involves compliance, privacy laws, or market regulations. Sports rarely involves legal context unless it's a scandal. SciTech may involve patents or safety standards.",
+        "possible_values": [
+          "law_enforcement_action",
+          "corporate_compliance_or_policy",
+          "international_diplomacy",
+          "no_legal_context"
+        ]
+      },
+      {
+        "feature": "level_of_abstraction",
+        "description": "SciTech and Business often deal with abstract concepts (privacy, output, prices). Sports and World news are often concrete events (a game, an arrest).",
+        "possible_values": [
+          "concrete_event",
+          "abstract_concept_or_trend",
+          "mixed_concrete_and_abstract"
+        ]
+      },
+      {
+        "feature": "use_of_jargon_or_technical_terms",
+        "description": "SciTech texts use specific technical vocabulary. Sports use sport-specific terms (touchdown, under par). Business uses financial terms (output, breach, prices). World uses political/security terms (suspects, talks, peacekeepers).",
+        "possible_values": [
+          "technical_scientific_jargon",
+          "sport_specific_terminology",
+          "financial_business_terminology",
+          "political_security_terminology",
+          "general_vocabulary"
+        ]
+      },
+      {
+        "feature": "source_attribution_style",
+        "description": "World news often cites news agencies (AFP, CP) or official spokesmen. Business news cites companies or analysts. Sports news cites coaches or official scores. SciTech cites studies or companies.",
+        "possible_values": [
+          "news_agency_citation",
+          "corporate_statement",
+          "official_spokesman",
+          "no_explicit_source"
+        ]
+      },
+      {
+        "feature": "emotional_valence",
+        "description": "Sports texts often have high emotional valence (win/loss, excitement). World news can be negative (arrests, terror) or neutral. Business is often neutral or slightly negative (breach, drop). SciTech is usually neutral or positive.",
+        "possible_values": [
+          "high_positive_excitement",
+          "high_negative_urgency",
+          "neutral_informational",
+          "mild_negative_concern"
+        ]
+      },
+      {
+        "feature": "temporal_scope",
+        "description": "Sports and World news are often about a specific, recent event. Business news can be about a trend over months. SciTech can be about a long-term development or a new release.",
+        "possible_values": [
+          "single_recent_event",
+          "multi_month_trend",
+          "long_term_development",
+          "immediate_future_action"
+        ]
+      },
+      {
+        "feature": "presence_of_competitive_framework",
+        "description": "Sports texts inherently involve a competitive framework (winner/loser, lead, ranking). Business texts may involve competition between companies but not in a zero-sum game sense. World and SciTech rarely have a competitive framework.",
+        "possible_values": [
+          "explicit_competition",
+          "market_competition",
+          "no_competitive_framework"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,121 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "education_level",
+        "description": "Higher education levels (Bachelors, Prof-school) are strongly correlated with higher income brackets, while HS-grad is more common in lower brackets.",
+        "possible_values": [
+          "high_school_or_less",
+          "bachelors",
+          "professional_or_doctorate"
+        ]
+      },
+      {
+        "feature": "occupation_prestige",
+        "description": "Professional, managerial, and executive roles typically command higher salaries than sales, service, or other roles.",
+        "possible_values": [
+          "professional_managerial",
+          "sales_service",
+          "other_or_craft"
+        ]
+      },
+      {
+        "feature": "workclass_type",
+        "description": "Government and self-employment sectors often have different pay structures compared to private sector employment, with government roles often being higher paid for similar education.",
+        "possible_values": [
+          "private_sector",
+          "government_sector",
+          "self_employed"
+        ]
+      },
+      {
+        "feature": "capital_gain_presence",
+        "description": "Non-zero capital gains are a direct indicator of investment income, which is a strong predictor of being in the higher income bracket.",
+        "possible_values": [
+          "zero_gain",
+          "positive_gain"
+        ]
+      },
+      {
+        "feature": "marital_status_category",
+        "description": "Married individuals often have higher household incomes or are in more stable, higher-paying positions compared to never-married or separated individuals.",
+        "possible_values": [
+          "married",
+          "never_married",
+          "separated_or_divorced"
+        ]
+      },
+      {
+        "feature": "hours_per_week_band",
+        "description": "Working significantly more than 40 hours per week is often associated with higher income, while part-time work (under 35 hours) is associated with lower income.",
+        "possible_values": [
+          "part_time",
+          "standard_full_time",
+          "overtime"
+        ]
+      },
+      {
+        "feature": "age_productivity_phase",
+        "description": "Income tends to peak in middle age (35-50). Younger individuals (under 25) and older individuals may have lower incomes due to experience or retirement.",
+        "possible_values": [
+          "young_adult",
+          "mid_career",
+          "senior"
+        ]
+      },
+      {
+        "feature": "relationship_status",
+        "description": "Being a 'Husband' or 'Wife' often correlates with being the primary earner in a household, which can skew towards higher income, whereas 'Not-in-family' or 'Own-child' may indicate lower individual income.",
+        "possible_values": [
+          "spouse",
+          "not_in_family",
+          "other_relationship"
+        ]
+      },
+      {
+        "feature": "sex_and_occupation_combo",
+        "description": "Certain combinations of sex and occupation (e.g., Male in Exec-managerial) are statistically more likely to be in the higher income bracket than others (e.g., Female in Other-service).",
+        "possible_values": [
+          "male_professional",
+          "female_professional",
+          "male_service",
+          "female_service"
+        ]
+      },
+      {
+        "feature": "native_country_origin",
+        "description": "While all examples are US, in broader datasets, native country can be a proxy for visa status or local wage scales, though less discriminative here than other features.",
+        "possible_values": [
+          "united_states",
+          "other_country"
+        ]
+      },
+      {
+        "feature": "fnlwgt_magnitude",
+        "description": "The final weight (fnlwgt) can sometimes correlate with the representativeness of the record; very low weights might indicate rare, high-income outliers or specific demographic niches, though this is a weak signal.",
+        "possible_values": [
+          "low_weight",
+          "medium_weight",
+          "high_weight"
+        ]
+      },
+      {
+        "feature": "capital_loss_presence",
+        "description": "Presence of capital loss is rare and might indicate specific financial activities that could correlate with higher net worth or income, though less common than gains.",
+        "possible_values": [
+          "no_loss",
+          "has_loss"
+        ]
+      },
+      {
+        "feature": "education_occupation_alignment",
+        "description": "A mismatch between high education and low-prestige occupation (e.g., Prof-school in Sales) might indicate a different career path or income level compared to aligned profiles (e.g., Prof-school in Prof-specialty).",
+        "possible_values": [
+          "aligned_high",
+          "aligned_low",
+          "mismatched"
+        ]
+      }
+    ]
+  }
+]

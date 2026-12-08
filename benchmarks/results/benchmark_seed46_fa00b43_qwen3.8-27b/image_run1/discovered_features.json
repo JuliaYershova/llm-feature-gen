@@ -1,0 +1,133 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "tail_shape",
+        "description": "The geometric outline of the tail feathers when closed or in flight is a primary structural differentiator between the larger, more robust species and the smaller, sleeker ones.",
+        "possible_values": [
+          "wedge_shaped",
+          "square_tipped",
+          "rounded",
+          "pointed"
+        ]
+      },
+      {
+        "feature": "bill_proportion",
+        "description": "The ratio of the bill's length and thickness relative to the head size distinguishes the heavy-billed species from the finer-billed ones.",
+        "possible_values": [
+          "heavy_and_long",
+          "moderate",
+          "slender_and_short"
+        ]
+      },
+      {
+        "feature": "nape_feather_structure",
+        "description": "The presence and length of shaggy or spiky feathers on the back of the neck is a key textural feature separating the larger species from the smoother-headed ones.",
+        "possible_values": [
+          "prominent_shaggy",
+          "slight_bristling",
+          "smooth"
+        ]
+      },
+      {
+        "feature": "body_size_relative",
+        "description": "The overall scale of the bird relative to its perch or environment indicates the difference between the large corvids and the smaller cowbird.",
+        "possible_values": [
+          "large",
+          "medium",
+          "small"
+        ]
+      },
+      {
+        "feature": "plumage_iridescence",
+        "description": "The intensity and color of the metallic sheen on the feathers, particularly on the head and back, helps distinguish the glossy species from the matte ones.",
+        "possible_values": [
+          "strong_purple_blue",
+          "subtle_gloss",
+          "matte_black"
+        ]
+      },
+      {
+        "feature": "eye_color",
+        "description": "The color of the iris is a distinct visual marker, particularly for the smaller species which often have a different eye color than the larger black birds.",
+        "possible_values": [
+          "dark",
+          "pale_yellow",
+          "pale_blue"
+        ]
+      },
+      {
+        "feature": "bill_curvature",
+        "description": "The degree of downward curve on the upper mandible varies between the species, with some having a straighter profile and others a more pronounced hook.",
+        "possible_values": [
+          "straight",
+          "slightly_curved",
+          "strongly_curved"
+        ]
+      },
+      {
+        "feature": "leg_length",
+        "description": "The length of the legs relative to the body length is a proportional feature that differs between the ground-foraging species and the perching ones.",
+        "possible_values": [
+          "long",
+          "medium",
+          "short"
+        ]
+      },
+      {
+        "feature": "head_shape",
+        "description": "The profile of the head, including the slope of the forehead and the overall roundness, helps differentiate the species.",
+        "possible_values": [
+          "rounded",
+          "angular",
+          "elongated"
+        ]
+      },
+      {
+        "feature": "wing_length",
+        "description": "The length of the wings relative to the tail (primaries extending past the tail tip) is a standard field mark for separating similar species.",
+        "possible_values": [
+          "long_past_tail",
+          "level_with_tail",
+          "short_of_tail"
+        ]
+      },
+      {
+        "feature": "throat_feather_texture",
+        "description": "The texture of the feathers on the throat, specifically if they are spiky or shaggy, is a diagnostic feature for the larger species.",
+        "possible_values": [
+          "shaggy",
+          "smooth",
+          "slightly_raised"
+        ]
+      },
+      {
+        "feature": "overall_coloration",
+        "description": "The base color of the plumage, including any brownish or greyish tints, helps separate the pure black species from those with mixed tones.",
+        "possible_values": [
+          "pure_black",
+          "brownish_black",
+          "greyish_black"
+        ]
+      },
+      {
+        "feature": "bill_base_width",
+        "description": "The width of the bill at the base (cere) is a structural feature that distinguishes the heavy-billed species from the finer-billed ones.",
+        "possible_values": [
+          "very_wide",
+          "moderate",
+          "narrow"
+        ]
+      },
+      {
+        "feature": "tail_width",
+        "description": "The width of the tail relative to its length is a shape feature that helps distinguish the wedge-tailed species from the square-tailed ones.",
+        "possible_values": [
+          "narrow",
+          "moderate",
+          "wide"
+        ]
+      }
+    ]
+  }
+]

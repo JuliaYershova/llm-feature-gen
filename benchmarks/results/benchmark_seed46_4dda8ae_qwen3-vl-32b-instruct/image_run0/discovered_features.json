@@ -1,0 +1,126 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "beak_shape",
+        "description": "The curvature, thickness, and overall profile of the beak vary significantly, with some birds having a more robust, curved beak and others a slender, pointed one, aiding in distinguishing species.",
+        "possible_values": [
+          "robust_curved",
+          "slender_pointed",
+          "moderate_curved",
+          "hooked"
+        ]
+      },
+      {
+        "feature": "beak_color",
+        "description": "Beak coloration ranges from dark gray to pale yellowish, with some showing a distinct contrast to the plumage, which can be a key identifier.",
+        "possible_values": [
+          "dark_gray",
+          "pale_yellow",
+          "black",
+          "light_brown"
+        ]
+      },
+      {
+        "feature": "plumage_color",
+        "description": "The overall color of the feathers varies from deep black with iridescence to dull brown or gray, which is a primary visual differentiator.",
+        "possible_values": [
+          "glossy_black",
+          "dull_brown",
+          "grayish_brown",
+          "iridescent_black"
+        ]
+      },
+      {
+        "feature": "body_size",
+        "description": "Relative size of the bird's body, from small and compact to large and bulky, helps distinguish between species.",
+        "possible_values": [
+          "small_compact",
+          "medium",
+          "large_bulky",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "tail_shape",
+        "description": "The tail can be rounded, slightly forked, or wedge-shaped, with differences in length and silhouette that are species-specific.",
+        "possible_values": [
+          "rounded",
+          "slightly_forked",
+          "wedge_shaped",
+          "long_pointed"
+        ]
+      },
+      {
+        "feature": "wing_proportion",
+        "description": "The length and width of the wings relative to the body, with some birds having broad, rounded wings and others more tapered, narrow wings.",
+        "possible_values": [
+          "broad_rounded",
+          "narrow_tapered",
+          "medium_proportioned",
+          "long_pointed"
+        ]
+      },
+      {
+        "feature": "eye_color",
+        "description": "Eye color varies from dark black to lighter brown or gray, and can be more prominent in some species than others.",
+        "possible_values": [
+          "dark_black",
+          "light_brown",
+          "grayish",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "leg_color",
+        "description": "Legs range from black to grayish or pale, with some showing a distinct contrast to the body, useful for identification.",
+        "possible_values": [
+          "black",
+          "grayish",
+          "pale",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_shape",
+        "description": "The contour of the head, including the prominence of the crown and the slope of the forehead, varies between species.",
+        "possible_values": [
+          "rounded_crown",
+          "steep_forehead",
+          "flat_crown",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "neck_length",
+        "description": "Relative length of the neck, with some birds having a short, thick neck and others a longer, more slender neck.",
+        "possible_values": [
+          "short_thick",
+          "long_slim",
+          "medium",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "feather_texture",
+        "description": "The appearance of the feathers, from smooth and glossy to coarse and matte, can indicate species differences.",
+        "possible_values": [
+          "glossy_smooth",
+          "matte_coarse",
+          "iridescent",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "posture",
+        "description": "The bird's stance, whether upright, hunched, or alert, can vary and be characteristic of certain species.",
+        "possible_values": [
+          "upright_alert",
+          "hunched",
+          "relaxed",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

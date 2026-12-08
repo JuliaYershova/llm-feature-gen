@@ -1,0 +1,169 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "body_size",
+        "description": "Overall size and bulkiness of the bird, which can indicate species differences in stature and mass.",
+        "possible_values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "feature": "beak_shape",
+        "description": "The profile and curvature of the beak, including its thickness and tip shape, which varies significantly between species.",
+        "possible_values": [
+          "short_and_stout",
+          "long_and_pointed",
+          "curved_and_hooked",
+          "medium_and_conical"
+        ]
+      },
+      {
+        "feature": "beak_color",
+        "description": "Coloration of the beak, which can range from dark to pale or show distinct hues, aiding in species differentiation.",
+        "possible_values": [
+          "black",
+          "gray",
+          "yellowish",
+          "white",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "plumage_color",
+        "description": "Dominant color of the feathers, which can be uniformly black, dark gray, or brown, and may show iridescence.",
+        "possible_values": [
+          "glossy_black",
+          "dark_gray",
+          "brown",
+          "iridescent_black"
+        ]
+      },
+      {
+        "feature": "plumage_texture",
+        "description": "Visual texture of the feathers, such as smooth, shaggy, or ruffled, which can indicate species-specific feather structure.",
+        "possible_values": [
+          "smooth",
+          "shaggy",
+          "ruffled",
+          "dense"
+        ]
+      },
+      {
+        "feature": "head_shape",
+        "description": "Contour of the head, including the prominence of the crown and the shape of the forehead, which can vary between species.",
+        "possible_values": [
+          "rounded",
+          "steep_crown",
+          "flat",
+          "bulging"
+        ]
+      },
+      {
+        "feature": "tail_length",
+        "description": "Relative length of the tail compared to the body, which can be short, medium, or long, and may be forked or rounded.",
+        "possible_values": [
+          "short",
+          "medium",
+          "long",
+          "forked"
+        ]
+      },
+      {
+        "feature": "leg_length",
+        "description": "Proportion of leg length relative to body size, which can influence stance and ground movement.",
+        "possible_values": [
+          "short",
+          "medium",
+          "long"
+        ]
+      },
+      {
+        "feature": "eye_color",
+        "description": "Color of the iris, which can vary from dark to lighter shades and may be visible in some images.",
+        "possible_values": [
+          "dark",
+          "light",
+          "not_visible",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "posture",
+        "description": "Overall stance of the bird, including whether it is upright, crouched, or leaning, which can reflect behavior or species habit.",
+        "possible_values": [
+          "upright",
+          "crouched",
+          "leaning",
+          "perched"
+        ]
+      },
+      {
+        "feature": "wing_position",
+        "description": "Position of the wings relative to the body, such as folded, slightly raised, or spread, which can indicate alertness or species-specific resting posture.",
+        "possible_values": [
+          "folded",
+          "slightly_raised",
+          "spread",
+          "tucked"
+        ]
+      },
+      {
+        "feature": "feather_iridescence",
+        "description": "Presence and intensity of iridescent sheen on feathers, which can appear as blue, green, or purple highlights under light.",
+        "possible_values": [
+          "strong",
+          "weak",
+          "none",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "beak_openness",
+        "description": "Whether the beak is closed, slightly open, or wide open, which can indicate vocalization or feeding behavior.",
+        "possible_values": [
+          "closed",
+          "slightly_open",
+          "wide_open",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "foot_structure",
+        "description": "Shape and structure of the feet, including the number and arrangement of toes, which can vary between species.",
+        "possible_values": [
+          "three_forward_one_back",
+          "all_forward",
+          "not_visible",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "background_type",
+        "description": "Type of environment or surface the bird is on, which may correlate with habitat preference and species distribution.",
+        "possible_values": [
+          "grass",
+          "sand",
+          "rock",
+          "water",
+          "wood",
+          "urban_surface"
+        ]
+      },
+      {
+        "feature": "perch_type",
+        "description": "Nature of the object the bird is perched on, such as a branch, post, or ground, which can indicate foraging or resting behavior.",
+        "possible_values": [
+          "branch",
+          "post",
+          "ground",
+          "rock",
+          "fence",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "age_group",
+        "description": "Age ranges show systematic differences in income potential, with younger individuals more likely to be in lower-income brackets and older individuals more likely to be in higher-income brackets due to career progression.",
+        "possible_values": [
+          "young",
+          "middle",
+          "older"
+        ]
+      },
+      {
+        "feature": "workclass_type",
+        "description": "The type of workclass (government, private, self-employed) correlates with income levels, with self-employment and private sector often associated with higher earnings compared to government roles.",
+        "possible_values": [
+          "government",
+          "private",
+          "self_employed"
+        ]
+      },
+      {
+        "feature": "education_level",
+        "description": "Higher education levels (e.g., Bachelors, Assoc-voc) are associated with higher income potential compared to lower levels (e.g., 10th, HS-grad).",
+        "possible_values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "feature": "marital_status_type",
+        "description": "Marital status can indicate household income dynamics; married individuals, especially those with civil spouses, may have different income profiles compared to those with absent spouses.",
+        "possible_values": [
+          "married_civil",
+          "married_absent",
+          "single"
+        ]
+      },
+      {
+        "feature": "occupation_category",
+        "description": "Occupation type strongly influences income; managerial or executive roles typically earn more than clerical or protective service roles.",
+        "possible_values": [
+          "managerial",
+          "clerical",
+          "protective",
+          "craft",
+          "other"
+        ]
+      },
+      {
+        "feature": "relationship_role",
+        "description": "The relationship role (e.g., Husband, Wife, Own-child) can indicate primary income earner status, with 'Husband' often associated with higher income roles.",
+        "possible_values": [
+          "primary_earner",
+          "secondary_earner",
+          "dependent"
+        ]
+      },
+      {
+        "feature": "hours_per_week",
+        "description": "Number of hours worked per week correlates with income; higher hours (e.g., 40–50) are associated with higher earnings compared to lower hours (e.g., 25–30).",
+        "possible_values": [
+          "low_hours",
+          "medium_hours",
+          "high_hours"
+        ]
+      },
+      {
+        "feature": "capital_gain_loss",
+        "description": "Presence of capital gain or loss indicates investment activity, which is more common among higher-income individuals.",
+        "possible_values": [
+          "no_gain_loss",
+          "gain",
+          "loss"
+        ]
+      },
+      {
+        "feature": "native_country",
+        "description": "Native country can reflect economic background; individuals from the United-States may have different income profiles compared to those from other countries.",
+        "possible_values": [
+          "united_states",
+          "other_country"
+        ]
+      },
+      {
+        "feature": "sex",
+        "description": "Gender can influence income due to societal and occupational factors; males are more frequently found in higher-income roles in this dataset.",
+        "possible_values": [
+          "male",
+          "female"
+        ]
+      },
+      {
+        "feature": "education_num_range",
+        "description": "Numerical education level (education-num) provides a direct proxy for education attainment, with higher numbers correlating with higher income.",
+        "possible_values": [
+          "low_education",
+          "medium_education",
+          "high_education"
+        ]
+      },
+      {
+        "feature": "fnlwgt_magnitude",
+        "description": "The fnlwgt value, while a sampling weight, may correlate with population representation; higher weights may indicate more common profiles, which could be associated with lower income groups.",
+        "possible_values": [
+          "low_weight",
+          "medium_weight",
+          "high_weight"
+        ]
+      }
+    ]
+  }
+]

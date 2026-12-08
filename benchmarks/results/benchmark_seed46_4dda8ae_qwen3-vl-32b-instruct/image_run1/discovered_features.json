@@ -1,0 +1,127 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "body_size_and_proportion",
+        "description": "Overall size and body shape, including relative length of tail, wings, and legs, which can distinguish larger, more robust birds from smaller, more compact ones.",
+        "possible_values": [
+          "large_and_robust",
+          "medium_and_compact",
+          "small_and_sleek",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "beak_shape_and_thickness",
+        "description": "The curvature, thickness, and length of the beak, which varies from stout and heavy to slender and pointed, affecting how the bird interacts with its environment.",
+        "possible_values": [
+          "stout_and_heavy",
+          "slender_and_pointed",
+          "moderate_curvature",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_shape_and_crest",
+        "description": "The contour of the head, including the presence or absence of a noticeable crest or rounded crown, which is a key distinguishing trait.",
+        "possible_values": [
+          "rounded_crown",
+          "slightly_angular",
+          "prominent_crest",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "feather_iridescence",
+        "description": "The presence and intensity of metallic or iridescent sheen on the feathers, especially under sunlight, which can range from dull black to vibrant purple or blue.",
+        "possible_values": [
+          "strong_iridescence",
+          "moderate_iridescence",
+          "dull_black",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "tail_length_and_shape",
+        "description": "The relative length of the tail compared to the body and its shape (e.g., rounded, squared, or slightly forked), which can vary significantly between species.",
+        "possible_values": [
+          "long_and_forked",
+          "medium_and_rounded",
+          "short_and_squared",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "wing_span_and_structure",
+        "description": "The width and structure of the wings when extended or at rest, including the shape of the wingtips and the presence of distinct primary feathers.",
+        "possible_values": [
+          "broad_and_rounded",
+          "narrow_and_pointed",
+          "moderate_with_fanned_tips",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "leg_and_foot_proportion",
+        "description": "The relative length and thickness of the legs and feet, which can indicate ground-foraging habits or perching behavior.",
+        "possible_values": [
+          "long_and_slender",
+          "short_and_stout",
+          "medium_and_grasping",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "eye_size_and_color",
+        "description": "The apparent size of the eye relative to the head and its coloration, which can range from dark and small to large and prominent.",
+        "possible_values": [
+          "large_and_prominent",
+          "small_and_dark",
+          "medium_and_shiny",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "plumage_texture_and_condition",
+        "description": "The visual texture of the feathers, including whether they appear sleek, ruffled, or worn, which can indicate age, health, or environmental exposure.",
+        "possible_values": [
+          "sleek_and_smooth",
+          "ruffled_and_fluffy",
+          "worn_and_matted",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "posture_and_stance",
+        "description": "The overall posture of the bird when perched or standing, including whether it appears upright, hunched, or alert, which can reflect behavior or species-specific habits.",
+        "possible_values": [
+          "upright_and_alert",
+          "hunched_and_crouched",
+          "relaxed_and_splayed",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "coloration_purity",
+        "description": "The uniformity and purity of the black coloration, with some birds showing consistent black while others may have grayish or brownish tones.",
+        "possible_values": [
+          "pure_black",
+          "grayish_black",
+          "brownish_black",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "behavioral_context",
+        "description": "The activity or context in which the bird is captured, such as perching, foraging, flying, or vocalizing, which can be indicative of species-specific behaviors.",
+        "possible_values": [
+          "perching",
+          "foraging",
+          "flying",
+          "vocalizing",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]
