@@ -857,51 +857,157 @@ def generate_features(
 # ----------------------------
 # modality-specific wrappers
 # ----------------------------
-def generate_features_from_tabular(*args, **kwargs) -> Dict[str, str]:
+def generate_features_from_tabular(
+        root_folder: Union[str, Path],
+        discovered_features_path: Union[str, Path] = "outputs/discovered_tabular_features.json",
+        output_dir: Union[str, Path] = "outputs",
+        classes: Optional[List[str]] = None,
+        provider: Optional[OpenAIProvider] = None,
+        merge_to_single_csv: bool = False,
+        merged_csv_name: str = "all_feature_values.csv",
+        use_audio: bool = True,
+        num_frames: int = 6,
+        text_column: Optional[str] = None,
+        label_column: Optional[str] = None,
+        failure_threshold: Optional[int] = 3,
+        system_prompt: Optional[str] = None,
+        prompt: Optional[str] = None,
+) -> Dict[str, str]:
     """Generate tabular features with an optional task and system prompt.
 
-    ``prompt`` replaces the bundled task instructions; ``system_prompt``
-    controls model behavior. The discovered feature specification is always
-    appended to the task prompt.
+    The default schema is the JSON artifact produced by the matching
+    discovery helper. See :func:`generate_features` for the other options.
     """
-    if "discovered_features_path" not in kwargs:
-        kwargs["discovered_features_path"] = "outputs/discovered_tabular_features.json"
-    return generate_features(*args, **kwargs)
+    return generate_features(
+        root_folder=root_folder,
+        discovered_features_path=discovered_features_path,
+        output_dir=output_dir,
+        classes=classes,
+        provider=provider,
+        merge_to_single_csv=merge_to_single_csv,
+        merged_csv_name=merged_csv_name,
+        use_audio=use_audio,
+        num_frames=num_frames,
+        text_column=text_column,
+        label_column=label_column,
+        failure_threshold=failure_threshold,
+        system_prompt=system_prompt,
+        prompt=prompt,
+    )
 
 
-def generate_features_from_texts(*args, **kwargs) -> Dict[str, str]:
+def generate_features_from_texts(
+        root_folder: Union[str, Path],
+        discovered_features_path: Union[str, Path] = "outputs/discovered_text_features.json",
+        output_dir: Union[str, Path] = "outputs",
+        classes: Optional[List[str]] = None,
+        provider: Optional[OpenAIProvider] = None,
+        merge_to_single_csv: bool = False,
+        merged_csv_name: str = "all_feature_values.csv",
+        use_audio: bool = True,
+        num_frames: int = 6,
+        text_column: Optional[str] = None,
+        label_column: Optional[str] = None,
+        failure_threshold: Optional[int] = 3,
+        system_prompt: Optional[str] = None,
+        prompt: Optional[str] = None,
+) -> Dict[str, str]:
     """Generate text features with an optional task and system prompt.
 
-    ``prompt`` replaces the bundled task instructions; ``system_prompt``
-    controls model behavior. The discovered feature specification is always
-    appended to the task prompt.
+    The default schema is the JSON artifact produced by the matching
+    discovery helper. See :func:`generate_features` for the other options.
     """
-    if "discovered_features_path" not in kwargs:
-        kwargs["discovered_features_path"] = "outputs/discovered_text_features.json"
-    return generate_features(*args, **kwargs)
+    return generate_features(
+        root_folder=root_folder,
+        discovered_features_path=discovered_features_path,
+        output_dir=output_dir,
+        classes=classes,
+        provider=provider,
+        merge_to_single_csv=merge_to_single_csv,
+        merged_csv_name=merged_csv_name,
+        use_audio=use_audio,
+        num_frames=num_frames,
+        text_column=text_column,
+        label_column=label_column,
+        failure_threshold=failure_threshold,
+        system_prompt=system_prompt,
+        prompt=prompt,
+    )
 
 
-def generate_features_from_images(*args, **kwargs) -> Dict[str, str]:
+def generate_features_from_images(
+        root_folder: Union[str, Path],
+        discovered_features_path: Union[str, Path] = "outputs/discovered_image_features.json",
+        output_dir: Union[str, Path] = "outputs",
+        classes: Optional[List[str]] = None,
+        provider: Optional[OpenAIProvider] = None,
+        merge_to_single_csv: bool = False,
+        merged_csv_name: str = "all_feature_values.csv",
+        use_audio: bool = True,
+        num_frames: int = 6,
+        text_column: Optional[str] = None,
+        label_column: Optional[str] = None,
+        failure_threshold: Optional[int] = 3,
+        system_prompt: Optional[str] = None,
+        prompt: Optional[str] = None,
+) -> Dict[str, str]:
     """Generate image features with an optional task and system prompt.
 
-    ``prompt`` replaces the bundled task instructions; ``system_prompt``
-    controls model behavior. The discovered feature specification is always
-    appended to the task prompt.
+    The default schema is the JSON artifact produced by the matching
+    discovery helper. See :func:`generate_features` for the other options.
     """
-    if "discovered_features_path" not in kwargs:
-        kwargs["discovered_features_path"] = "outputs/discovered_image_features.json"
-    return generate_features(*args, **kwargs)
+    return generate_features(
+        root_folder=root_folder,
+        discovered_features_path=discovered_features_path,
+        output_dir=output_dir,
+        classes=classes,
+        provider=provider,
+        merge_to_single_csv=merge_to_single_csv,
+        merged_csv_name=merged_csv_name,
+        use_audio=use_audio,
+        num_frames=num_frames,
+        text_column=text_column,
+        label_column=label_column,
+        failure_threshold=failure_threshold,
+        system_prompt=system_prompt,
+        prompt=prompt,
+    )
 
 
-def generate_features_from_videos(*args, **kwargs) -> Dict[str, str]:
+def generate_features_from_videos(
+        root_folder: Union[str, Path],
+        discovered_features_path: Union[str, Path] = "outputs/discovered_video_features.json",
+        output_dir: Union[str, Path] = "outputs",
+        classes: Optional[List[str]] = None,
+        provider: Optional[OpenAIProvider] = None,
+        merge_to_single_csv: bool = False,
+        merged_csv_name: str = "all_feature_values.csv",
+        use_audio: bool = True,
+        num_frames: int = 6,
+        text_column: Optional[str] = None,
+        label_column: Optional[str] = None,
+        failure_threshold: Optional[int] = 3,
+        system_prompt: Optional[str] = None,
+        prompt: Optional[str] = None,
+) -> Dict[str, str]:
     """Generate video features with an optional task and system prompt.
 
-    ``prompt`` replaces the bundled task instructions; ``system_prompt``
-    controls model behavior. The discovered feature specification is always
-    appended to the task prompt.
+    The default schema is the JSON artifact produced by the matching
+    discovery helper. See :func:`generate_features` for the other options.
     """
-    if "discovered_features_path" not in kwargs:
-        kwargs["discovered_features_path"] = "outputs/discovered_video_features.json"
-
-    kwargs.setdefault("use_audio", True)
-    return generate_features(*args, **kwargs)
+    return generate_features(
+        root_folder=root_folder,
+        discovered_features_path=discovered_features_path,
+        output_dir=output_dir,
+        classes=classes,
+        provider=provider,
+        merge_to_single_csv=merge_to_single_csv,
+        merged_csv_name=merged_csv_name,
+        use_audio=use_audio,
+        num_frames=num_frames,
+        text_column=text_column,
+        label_column=label_column,
+        failure_threshold=failure_threshold,
+        system_prompt=system_prompt,
+        prompt=prompt,
+    )

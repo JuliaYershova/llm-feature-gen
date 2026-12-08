@@ -249,7 +249,7 @@ Discovery helpers write JSON schemas to `outputs/` by default:
 | `discover_features_from_tabular` | `outputs/discovered_tabular_features.json` |
 | `discover_features_from_videos` | `outputs/discovered_video_features.json` |
 
-Generation helpers read the matching schema by default and write one CSV per class. Set `merge_to_single_csv=True` to also create `outputs/all_feature_values.csv`.
+Generation helpers read the matching schema by default and write one CSV per class. To use a custom schema, pass its path as the second positional argument (for example, `generate_features_from_texts("dataset", "schema.json")`) or as `discovered_features_path=`. Set `merge_to_single_csv=True` to also create `outputs/all_feature_values.csv`.
 
 ### Text
 
