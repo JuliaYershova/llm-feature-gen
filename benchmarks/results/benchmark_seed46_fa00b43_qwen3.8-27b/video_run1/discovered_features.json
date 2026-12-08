@@ -1,0 +1,130 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "body_orientation",
+        "description": "The primary axis of the subject's body relative to the water surface, which distinguishes horizontal swimmers from vertical divers.",
+        "possible_values": [
+          "horizontal",
+          "vertical",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "arm_movement_pattern",
+        "description": "The specific kinematic pattern of the arms, distinguishing the alternating overhand strokes of front crawl from the simultaneous recovery of breaststroke.",
+        "possible_values": [
+          "alternating_overhand",
+          "simultaneous_sweep",
+          "extended_streamline",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "leg_movement_pattern",
+        "description": "The rhythmic action of the legs, distinguishing the continuous flutter kick from the whip-like kick of breaststroke or the tucked position of diving.",
+        "possible_values": [
+          "continuous_flutter",
+          "whip_kick",
+          "tucked",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_position",
+        "description": "The orientation of the head, which is typically submerged or alternating in swimming but often tucked or facing down in diving.",
+        "possible_values": [
+          "submerged",
+          "alternating_side",
+          "facing_down",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "action_duration",
+        "description": "The temporal length of the primary action, distinguishing continuous swimming from the brief, ballistic motion of diving.",
+        "possible_values": [
+          "continuous",
+          "brief_ballistic"
+        ]
+      },
+      {
+        "feature": "starting_position",
+        "description": "The initial location of the subject relative to the water, distinguishing swimmers already in the water from divers starting on a platform or cliff.",
+        "possible_values": [
+          "in_water",
+          "on_platform",
+          "on_cliff"
+        ]
+      },
+      {
+        "feature": "environment_type",
+        "description": "The physical setting of the activity, which helps distinguish controlled pool environments from natural outdoor locations.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_water"
+        ]
+      },
+      {
+        "feature": "presence_of_lane_markers",
+        "description": "The visibility of lane ropes or lines, a strong indicator of a competitive or training pool environment versus natural water or diving sites.",
+        "possible_values": [
+          "visible",
+          "not_visible"
+        ]
+      },
+      {
+        "feature": "presence_of_dive_structure",
+        "description": "The existence of a man-made diving board or tower, which is specific to the diving category.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      },
+      {
+        "feature": "presence_of_rocky_terrain",
+        "description": "The presence of natural rock formations, which is a key visual cue for cliff diving.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      },
+      {
+        "feature": "entry_style",
+        "description": "The manner in which the subject enters the water, distinguishing a controlled dive from a swimmer's stroke or a cliff jump.",
+        "possible_values": [
+          "controlled_dive",
+          "stroke_entry",
+          "jump_entry",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "subject_count",
+        "description": "The number of people actively performing the main action, which can vary between solo diving and group swimming.",
+        "possible_values": [
+          "single",
+          "multiple"
+        ]
+      },
+      {
+        "feature": "water_clarity",
+        "description": "The visual transparency of the water, which is typically high in pools and lower in natural bodies of water.",
+        "possible_values": [
+          "high",
+          "low"
+        ]
+      },
+      {
+        "feature": "camera_perspective",
+        "description": "The angle of the camera relative to the action, which is often elevated for diving to capture the height, and side-on for swimming.",
+        "possible_values": [
+          "elevated",
+          "side_on",
+          "underwater"
+        ]
+      }
+    ]
+  }
+]

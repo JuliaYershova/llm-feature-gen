@@ -1,0 +1,112 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "education_level_tier",
+        "description": "Groups education into broad tiers to capture the general human capital investment, which often correlates with income potential.",
+        "possible_values": [
+          "high_school_or_less",
+          "some_college_or_vocational",
+          "bachelors_or_above"
+        ]
+      },
+      {
+        "feature": "occupation_complexity",
+        "description": "Categorizes the job type by its typical skill requirement and autonomy, distinguishing between manual, clerical, and professional roles.",
+        "possible_values": [
+          "manual_or_craft",
+          "clerical_or_service",
+          "professional_or_executive"
+        ]
+      },
+      {
+        "feature": "workclass_independence",
+        "description": "Distinguishes between standard employment and self-employment, which often involves different income structures and risk profiles.",
+        "possible_values": [
+          "private_sector_employee",
+          "government_employee",
+          "self_employed"
+        ]
+      },
+      {
+        "feature": "capital_gain_presence",
+        "description": "Checks for the presence of investment income, a strong indicator of higher net worth and income levels.",
+        "possible_values": [
+          "no_capital_gain",
+          "modest_capital_gain",
+          "significant_capital_gain"
+        ]
+      },
+      {
+        "feature": "hours_per_week_band",
+        "description": "Groups working hours to identify part-time, standard, or overtime work patterns, which can signal income level or job type.",
+        "possible_values": [
+          "part_time",
+          "standard_full_time",
+          "overtime_heavy"
+        ]
+      },
+      {
+        "feature": "marital_status_category",
+        "description": "Groups marital status to reflect household structure, which can influence income reporting and stability.",
+        "possible_values": [
+          "married_to_spouse",
+          "married_absent",
+          "unmarried"
+        ]
+      },
+      {
+        "feature": "relationship_role",
+        "description": "Identifies the individual's role within the household, which can correlate with primary earner status and income level.",
+        "possible_values": [
+          "husband",
+          "wife",
+          "own_child",
+          "not_in_relationship"
+        ]
+      },
+      {
+        "feature": "age_group",
+        "description": "Groups age into life stages, as income often peaks in mid-career and declines in retirement.",
+        "possible_values": [
+          "young_adult",
+          "mid_career",
+          "senior"
+        ]
+      },
+      {
+        "feature": "native_country_origin",
+        "description": "Distinguishes between domestic and foreign-born individuals, which can affect income levels due to visa status, language barriers, or local wage differences.",
+        "possible_values": [
+          "united_states",
+          "foreign_country"
+        ]
+      },
+      {
+        "feature": "sex_gender",
+        "description": "Considers gender, as historical wage gaps and occupational segregation can influence income distribution.",
+        "possible_values": [
+          "male",
+          "female"
+        ]
+      },
+      {
+        "feature": "race_ethnicity",
+        "description": "Considers race, as systemic factors and occupational distribution can influence income levels.",
+        "possible_values": [
+          "white",
+          "non_white"
+        ]
+      },
+      {
+        "feature": "fnlwgt_magnitude",
+        "description": "Groups the final weight, which can indicate the representativeness of the record and sometimes correlates with income stability or survey sampling.",
+        "possible_values": [
+          "low_weight",
+          "medium_weight",
+          "high_weight"
+        ]
+      }
+    ]
+  }
+]

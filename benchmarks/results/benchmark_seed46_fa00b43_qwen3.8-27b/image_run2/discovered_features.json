@@ -1,0 +1,102 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "overall_plumage_color",
+        "description": "The primary color of the bird's body feathers, which is the most obvious visual difference between the glossy black birds and the matte brown birds.",
+        "possible_values": [
+          "glossy_black",
+          "matte_brown"
+        ]
+      },
+      {
+        "feature": "tail_shape",
+        "description": "The geometric shape of the tail feathers when closed, which distinguishes the wedge-shaped tail of the larger black birds from the rounded tail of the smaller black bird.",
+        "possible_values": [
+          "wedge_shaped",
+          "rounded"
+        ]
+      },
+      {
+        "feature": "bill_shape",
+        "description": "The profile and thickness of the beak, distinguishing the heavy, thick, and slightly curved bill of the larger black birds from the shorter, thinner, and straighter bill of the smaller black bird.",
+        "possible_values": [
+          "heavy_thick_curved",
+          "short_thin_straight"
+        ]
+      },
+      {
+        "feature": "throat_feather_texture",
+        "description": "The texture of the feathers on the throat and upper chest, which are shaggy and spiky in one of the black species but smooth and sleek in the others.",
+        "possible_values": [
+          "shaggy_spiky",
+          "smooth_sleek"
+        ]
+      },
+      {
+        "feature": "body_size_proportion",
+        "description": "The relative size and bulk of the bird, distinguishing the large, heavy-bodied black birds from the smaller, more slender black bird.",
+        "possible_values": [
+          "large_heavy",
+          "small_slender"
+        ]
+      },
+      {
+        "feature": "head_shape",
+        "description": "The profile of the head, which is more rounded and compact in the smaller black bird compared to the longer, more angular head of the larger black birds.",
+        "possible_values": [
+          "rounded_compact",
+          "longer_angular"
+        ]
+      },
+      {
+        "feature": "leg_length",
+        "description": "The relative length of the legs compared to the body, which are shorter in the smaller black bird and longer in the larger black birds.",
+        "possible_values": [
+          "short",
+          "long"
+        ]
+      },
+      {
+        "feature": "eye_color",
+        "description": "The color of the iris, which is dark in the smaller black bird and brown in the larger black birds.",
+        "possible_values": [
+          "dark",
+          "brown"
+        ]
+      },
+      {
+        "feature": "wing_tip_color",
+        "description": "The color of the wing tips, which are black in the smaller black bird and brown in the larger black birds.",
+        "possible_values": [
+          "black",
+          "brown"
+        ]
+      },
+      {
+        "feature": "bill_color",
+        "description": "The color of the beak, which is black in the smaller black bird and dark grey in the larger black birds.",
+        "possible_values": [
+          "black",
+          "dark_grey"
+        ]
+      },
+      {
+        "feature": "body_shape",
+        "description": "The overall body shape, which is more compact and rounded in the smaller black bird and more elongated and angular in the larger black birds.",
+        "possible_values": [
+          "compact_rounded",
+          "elongated_angular"
+        ]
+      },
+      {
+        "feature": "feather_sheen",
+        "description": "The sheen of the feathers, which is glossy in the larger black birds and matte in the smaller black bird.",
+        "possible_values": [
+          "glossy",
+          "matte"
+        ]
+      }
+    ]
+  }
+]

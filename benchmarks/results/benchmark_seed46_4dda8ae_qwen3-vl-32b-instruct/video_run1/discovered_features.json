@@ -1,0 +1,113 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "subject_motion_type",
+        "description": "The primary type of movement performed by the subject: swimming strokes, diving, or jumping from a height.",
+        "possible_values": [
+          "swimming_stroke",
+          "diving",
+          "jumping_from_height"
+        ]
+      },
+      {
+        "feature": "arm_movement_pattern",
+        "description": "The pattern of arm motion during the action: alternating, simultaneous, or no visible arm motion.",
+        "possible_values": [
+          "alternating",
+          "simultaneous",
+          "no_visible_arm_motion"
+        ]
+      },
+      {
+        "feature": "head_position_during_action",
+        "description": "Whether the head is above water, submerged, or alternately above and below during the action.",
+        "possible_values": [
+          "above_water",
+          "submerged",
+          "alternating"
+        ]
+      },
+      {
+        "feature": "entry_into_water",
+        "description": "How the subject enters the water: with a splash, smoothly, or not visible.",
+        "possible_values": [
+          "splash_entry",
+          "smooth_entry",
+          "not_visible"
+        ]
+      },
+      {
+        "feature": "water_surface_disturbance",
+        "description": "The extent of disturbance on the water surface during the action: minimal, moderate, or large.",
+        "possible_values": [
+          "minimal",
+          "moderate",
+          "large"
+        ]
+      },
+      {
+        "feature": "starting_position",
+        "description": "The initial position of the subject before the action begins: in water, on a platform, or on a cliff.",
+        "possible_values": [
+          "in_water",
+          "on_platform",
+          "on_cliff"
+        ]
+      },
+      {
+        "feature": "action_duration",
+        "description": "The duration of the main action from start to end, inferred from frame timestamps.",
+        "possible_values": [
+          "short",
+          "medium",
+          "long"
+        ]
+      },
+      {
+        "feature": "presence_of_diving_board_or_platform",
+        "description": "Whether a diving board or platform is visible and used in the action.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      },
+      {
+        "feature": "swimming_stroke_style",
+        "description": "The specific style of swimming stroke: breaststroke, front crawl, or other.",
+        "possible_values": [
+          "breaststroke",
+          "front_crawl",
+          "other"
+        ]
+      },
+      {
+        "feature": "body_orientation_during_action",
+        "description": "The orientation of the body during the action: horizontal, vertical, or angled.",
+        "possible_values": [
+          "horizontal",
+          "vertical",
+          "angled"
+        ]
+      },
+      {
+        "feature": "environment_type",
+        "description": "The type of environment where the action takes place: indoor pool, outdoor pool, natural body of water, or cliff.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_body_of_water",
+          "cliff"
+        ]
+      },
+      {
+        "feature": "presence_of_spectators_or_audience",
+        "description": "Whether spectators or an audience are visible in the scene.",
+        "possible_values": [
+          "present",
+          "absent"
+        ]
+      }
+    ]
+  }
+]

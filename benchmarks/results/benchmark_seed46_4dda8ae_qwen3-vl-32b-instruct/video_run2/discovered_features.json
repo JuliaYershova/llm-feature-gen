@@ -1,0 +1,123 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "swimming_stroke_pattern",
+        "description": "The pattern of arm and body movement during swimming, including the timing and coordination of strokes, which varies significantly between different swimming techniques.",
+        "possible_values": [
+          "alternating_arm_pull_with_head_rotation",
+          "simultaneous_arm_pull_with_breaststroke_leg_kick",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "entry_into_water",
+        "description": "How the subject enters the water, which can range from a controlled dive to a jump or fall, and is a key differentiator between diving and swimming activities.",
+        "possible_values": [
+          "head_first_dive",
+          "feet_first_jump",
+          "fall_from_height",
+          "no_dive"
+        ]
+      },
+      {
+        "feature": "water_surface_disturbance",
+        "description": "The nature and intensity of the splash or wave created upon entry into the water, which reflects the speed and angle of entry.",
+        "possible_values": [
+          "minimal_splash",
+          "large_splash",
+          "no_splash"
+        ]
+      },
+      {
+        "feature": "swimming_direction",
+        "description": "The direction in which the swimmer moves through the water, which can be linear or involve turns, and helps distinguish between different swimming contexts.",
+        "possible_values": [
+          "forward_linear",
+          "backstroke",
+          "turning",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "pool_environment",
+        "description": "The setting of the swimming activity, including whether it is an indoor pool, outdoor pool, or natural body of water, which affects the context and type of activity.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_water_body",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "subject_position_in_water",
+        "description": "The position of the subject relative to the water surface during the activity, which can be submerged, floating, or partially above water.",
+        "possible_values": [
+          "submerged",
+          "floating",
+          "partially_above_water",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "movement_rhythm",
+        "description": "The regularity and timing of the subject's movements, which can be smooth and continuous or involve bursts of motion, reflecting different physical demands.",
+        "possible_values": [
+          "smooth_continuous",
+          "bursty",
+          "rhythmic",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "starting_position",
+        "description": "The initial position of the subject before the activity begins, which can be standing on a platform, in the water, or on a cliff, indicating the type of activity.",
+        "possible_values": [
+          "standing_on_platform",
+          "in_water",
+          "on_cliff",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "presence_of_diving_board",
+        "description": "Whether a diving board is present in the scene, which is a key indicator of diving activities and distinguishes them from swimming or cliff diving.",
+        "possible_values": [
+          "present",
+          "absent",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "height_of_entry",
+        "description": "The height from which the subject enters the water, which can be very high (cliff diving), moderate (diving board), or low (jumping from poolside).",
+        "possible_values": [
+          "very_high",
+          "moderate",
+          "low",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "swimming_gear",
+        "description": "The type of gear worn by the swimmer, such as swim caps, goggles, or swimsuits, which can indicate the formality or context of the swimming activity.",
+        "possible_values": [
+          "full_swim_gear",
+          "minimal_gear",
+          "no_gear",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "water_body_type",
+        "description": "The type of water body being used, such as a pool, natural lake, or ocean, which affects the environment and safety considerations.",
+        "possible_values": [
+          "pool",
+          "natural_lake",
+          "ocean",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

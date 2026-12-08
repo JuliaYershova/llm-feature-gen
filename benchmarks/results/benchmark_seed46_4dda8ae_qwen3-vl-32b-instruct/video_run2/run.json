@@ -1,0 +1,51 @@
+{
+  "modality": "video",
+  "run": 2,
+  "n_features": 12,
+  "schema_structure_validity_%": 100.0,
+  "n_generated": 240,
+  "n_failed": 0,
+  "idle_power_W": {
+    "0": 80.3,
+    "1": 85.1,
+    "2": 85.96
+  },
+  "discovery": {
+    "time_s": 506.8,
+    "tokens": {
+      "calls": 1,
+      "prompt_tokens": 38228,
+      "completion_tokens": 876,
+      "total_tokens": 39104
+    },
+    "kWh": 0.01099,
+    "cost_CZK": 0.071,
+    "cost_USD": 0.00304,
+    "new_procs": 0,
+    "gpus": [
+      0,
+      1,
+      2
+    ]
+  },
+  "generation": {
+    "time_s": 14776.0,
+    "tokens": {
+      "calls": 240,
+      "prompt_tokens": 2186114,
+      "completion_tokens": 33328,
+      "total_tokens": 2219442
+    },
+    "kWh": 0.39458,
+    "cost_CZK": 2.565,
+    "cost_USD": 0.10914,
+    "new_procs": 0,
+    "gpus": [
+      0,
+      1,
+      2
+    ]
+  },
+  "time_per_100_s": 6156.7,
+  "cost_per_100_USD": 0.04548
+}

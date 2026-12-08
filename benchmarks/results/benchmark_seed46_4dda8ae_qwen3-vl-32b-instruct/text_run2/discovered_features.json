@@ -1,0 +1,127 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "event_type",
+        "description": "The nature of the event described—whether it's a crime, a sports competition, a business decision, or a geopolitical development—provides strong cues for categorization.",
+        "possible_values": [
+          "crime_incident",
+          "sports_competition",
+          "business_decision",
+          "geopolitical_event"
+        ]
+      },
+      {
+        "feature": "temporal_urgency",
+        "description": "The immediacy or recency of the event, often signaled by phrases like 'late Friday', 'on Monday', or 'in August', indicates whether the text is reporting breaking news or a retrospective analysis.",
+        "possible_values": [
+          "breaking_news",
+          "recent_report",
+          "historical_reference",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "numerical_data_presence",
+        "description": "The presence of specific numbers (e.g., '21 minors', '56-35 win', '$49 a barrel') often correlates with business or sports reporting, while world or sci-tech may use fewer or more abstract figures.",
+        "possible_values": [
+          "high_numerical_density",
+          "moderate_numerical_density",
+          "low_numerical_density",
+          "no_numerical_data"
+        ]
+      },
+      {
+        "feature": "institutional_actor_focus",
+        "description": "Whether the text centers on a corporate entity (e.g., CIBC, AT&T), a government body (e.g., Afghan intelligence), or a sports organization (e.g., NBA, PGA).",
+        "possible_values": [
+          "corporate_entity",
+          "government_body",
+          "sports_organization",
+          "individual_figure"
+        ]
+      },
+      {
+        "feature": "narrative_structure",
+        "description": "The structure of the narrative—whether it's a chronological report, a dramatic recounting, or a statistical summary—differs across domains.",
+        "possible_values": [
+          "chronological_report",
+          "dramatic_narrative",
+          "statistical_summary",
+          "declarative_statement"
+        ]
+      },
+      {
+        "feature": "geographic_scope",
+        "description": "The scale of the geographic context—local, national, international, or global—often distinguishes between local sports, national business, or international world events.",
+        "possible_values": [
+          "local",
+          "national",
+          "international",
+          "global"
+        ]
+      },
+      {
+        "feature": "emotional_tone",
+        "description": "The emotional valence of the language—urgent, celebratory, somber, or neutral—can indicate sports (excitement), crime (alarm), or business (calm analysis).",
+        "possible_values": [
+          "urgent",
+          "celebratory",
+          "somber",
+          "neutral",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "technical_jargon_usage",
+        "description": "The presence of specialized terminology (e.g., 'Internet calling services', 'manufacturing output', 'nuclear programs') is more common in business or sci-tech texts.",
+        "possible_values": [
+          "high_jargon",
+          "moderate_jargon",
+          "low_jargon",
+          "no_jargon"
+        ]
+      },
+      {
+        "feature": "human_subject_focus",
+        "description": "Whether the text centers on individuals (e.g., 'Franco Zeffirelli', 'Stephen Dodd') or abstract entities (e.g., 'CIBC', 'oil prices').",
+        "possible_values": [
+          "individual_person",
+          "organization",
+          "abstract_concept",
+          "collective_group"
+        ]
+      },
+      {
+        "feature": "action_orientation",
+        "description": "The degree to which the text describes an action or decision (e.g., 'cutting prices', 'arrested 25 people') versus a state or condition (e.g., 'output falls', 'held above $49').",
+        "possible_values": [
+          "high_action",
+          "moderate_action",
+          "low_action",
+          "state_description"
+        ]
+      },
+      {
+        "feature": "source_citation_style",
+        "description": "The way sources are cited—e.g., 'TORONTO (CP)', 'AFP', 'KABUL, Afghanistan'—can indicate the type of news agency or region, often correlating with world or sports reporting.",
+        "possible_values": [
+          "wire_service_citation",
+          "location_citation",
+          "no_source_citation",
+          "internal_source"
+        ]
+      },
+      {
+        "feature": "outcome_emphasis",
+        "description": "Whether the text emphasizes a result (e.g., '56-35 win', 'output falls') or a process (e.g., 'scrambling to deal', 'likely to resume talks').",
+        "possible_values": [
+          "result_focused",
+          "process_focused",
+          "mixed",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

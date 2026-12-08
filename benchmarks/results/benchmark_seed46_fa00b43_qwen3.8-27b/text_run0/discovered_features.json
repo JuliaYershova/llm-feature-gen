@@ -1,0 +1,163 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "primary_actor_type",
+        "description": "Identifies the main subject of the text. Corporate entities and financial markets distinguish business texts; national teams or individual athletes distinguish sports; government bodies, military forces, or international relations distinguish world news; and technology companies or scientific bodies distinguish sci-tech.",
+        "possible_values": [
+          "corporate_entity",
+          "financial_market",
+          "athletic_team_or_individual",
+          "government_or_military",
+          "technology_company",
+          "general_public_or_society"
+        ]
+      },
+      {
+        "feature": "core_event_nature",
+        "description": "Describes the fundamental type of event reported. Financial performance and market movements are distinct from competitive athletic outcomes, geopolitical conflicts or disasters, and technological product launches or research findings.",
+        "possible_values": [
+          "financial_performance",
+          "market_movement",
+          "competitive_match_result",
+          "geopolitical_conflict",
+          "natural_or_man_made_disaster",
+          "product_launch_or_innovation",
+          "policy_change"
+        ]
+      },
+      {
+        "feature": "quantitative_focus",
+        "description": "Specifies the type of numerical data central to the narrative. Business texts rely on currency, percentages, and stock prices; sports texts rely on scores and game statistics; sci-tech texts may rely on technical specs or adoption rates; world news may rely on casualty counts or dates.",
+        "possible_values": [
+          "currency_and_percentages",
+          "stock_tickers_and_indices",
+          "game_scores_and_stats",
+          "technical_specifications",
+          "casualty_counts_or_dates",
+          "none"
+        ]
+      },
+      {
+        "feature": "temporal_orientation",
+        "description": "Indicates the time frame of the information. Business and sports are often immediate (daily/weekly results); world news can be immediate or ongoing; sci-tech often discusses future potential or recent releases; historical context is rare in all but specific world events.",
+        "possible_values": [
+          "immediate_daily",
+          "weekly_quarterly",
+          "ongoing_development",
+          "future_projection",
+          "historical_context"
+        ]
+      },
+      {
+        "feature": "linguistic_register",
+        "description": "Captures the tone and vocabulary style. Business uses formal financial jargon; sports uses action-oriented, informal, or dramatic language; world news uses neutral, objective, or urgent diplomatic language; sci-tech uses precise, descriptive, or promotional technical language.",
+        "possible_values": [
+          "formal_financial_jargon",
+          "action_oriented_dramatic",
+          "neutral_objective_diplomatic",
+          "technical_descriptive_promotional",
+          "casual_conversational"
+        ]
+      },
+      {
+        "feature": "narrative_structure",
+        "description": "Describes how the information is organized. Business often leads with the bottom line (profit/loss); sports leads with the final score and key plays; world news leads with the event and its immediate consequences; sci-tech leads with the product feature or discovery.",
+        "possible_values": [
+          "bottom_line_first",
+          "score_and_key_plays",
+          "event_and_consequences",
+          "feature_and_benefit",
+          "problem_and_solution"
+        ]
+      },
+      {
+        "feature": "stakeholder_impact",
+        "description": "Identifies who is directly affected. Business impacts shareholders and consumers; sports impacts fans and teams; world news impacts citizens, nations, or global stability; sci-tech impacts users, developers, or the scientific community.",
+        "possible_values": [
+          "shareholders_and_investors",
+          "fans_and_athletes",
+          "citizens_and_nations",
+          "users_and_developers",
+          "general_public"
+        ]
+      },
+      {
+        "feature": "causal_linkage",
+        "description": "Highlights the type of cause-and-effect relationship emphasized. Business links market data to corporate actions; sports links player performance to game outcome; world news links political decisions to conflict or disaster; sci-tech links technology features to user benefits or market adoption.",
+        "possible_values": [
+          "market_data_to_corporate_action",
+          "player_performance_to_outcome",
+          "political_decision_to_conflict",
+          "tech_feature_to_user_benefit",
+          "no_explicit_causality"
+        ]
+      },
+      {
+        "feature": "abstract_vs_concrete",
+        "description": "Assesses the level of abstraction. Business and world news often deal with abstract concepts (economy, policy, conflict); sports and sci-tech are highly concrete (specific games, specific devices, specific scores).",
+        "possible_values": [
+          "highly_abstract_conceptual",
+          "moderately_abstract",
+          "highly_concrete_specific",
+          "mixed_abstract_and_concrete"
+        ]
+      },
+      {
+        "feature": "urgency_level",
+        "description": "Indicates the perceived immediacy or criticality. World news and breaking sports results often have high urgency; business earnings are periodic; sci-tech product news is often promotional and less urgent.",
+        "possible_values": [
+          "high_breaking_news",
+          "moderate_periodic",
+          "low_promotional",
+          "none"
+        ]
+      },
+      {
+        "feature": "source_attribution_style",
+        "description": "Describes how sources are cited. Business and world news often cite wire services (Reuters, AP) or official reports; sports often cite play-by-play or team statements; sci-tech often cites company press releases or industry analysts.",
+        "possible_values": [
+          "wire_service_citation",
+          "official_report_citation",
+          "team_or_player_statement",
+          "company_press_release",
+          "industry_analyst_citation",
+          "no_explicit_source"
+        ]
+      },
+      {
+        "feature": "geographic_scope",
+        "description": "Indicates the geographic reach of the event. Business and world news are often global or national; sports are often local or league-specific; sci-tech is often global or niche-market specific.",
+        "possible_values": [
+          "global",
+          "national",
+          "regional_or_local",
+          "niche_market",
+          "none"
+        ]
+      },
+      {
+        "feature": "intent_communicative",
+        "description": "Identifies the primary goal of the text. Business informs investors; sports entertains and informs fans; world news informs citizens about safety and politics; sci-tech informs potential buyers or peers about capabilities.",
+        "possible_values": [
+          "inform_investors",
+          "entertain_and_inform_fans",
+          "inform_citizens_about_safety_politics",
+          "inform_potential_buyers_or_peers",
+          "none"
+        ]
+      },
+      {
+        "feature": "presence_of_technical_jargon",
+        "description": "Checks for domain-specific technical terms. Sci-tech has high density of tech jargon; business has financial jargon; sports has athletic jargon; world news has diplomatic or military jargon.",
+        "possible_values": [
+          "high_technical_jargon",
+          "high_financial_jargon",
+          "high_athletic_jargon",
+          "high_diplomatic_military_jargon",
+          "low_jargon"
+        ]
+      }
+    ]
+  }
+]

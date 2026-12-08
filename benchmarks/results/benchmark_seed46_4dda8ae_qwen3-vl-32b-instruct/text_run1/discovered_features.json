@@ -1,0 +1,145 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "primary_subject_domain",
+        "description": "Identifies the core domain or subject matter the text is primarily about, which is often the most direct discriminator between categories.",
+        "possible_values": [
+          "healthcare_and_medicine",
+          "corporate_and_industrial_operations",
+          "legal_and_judicial_processes",
+          "space_and_aerospace",
+          "cybersecurity_and_software",
+          "financial_markets",
+          "athletic_competition",
+          "military_and_national_security",
+          "political_and_governmental_affairs"
+        ]
+      },
+      {
+        "feature": "event_type",
+        "description": "Categorizes the type of event or action being reported, such as approval, job cuts, legal proceedings, or natural disasters, which helps distinguish between categories with similar domains.",
+        "possible_values": [
+          "regulatory_approval",
+          "organizational_restructuring",
+          "legal_challenge",
+          "natural_disaster_impact",
+          "software_update",
+          "market_movement",
+          "sports_competition_outcome",
+          "military_decision",
+          "political_transition"
+        ]
+      },
+      {
+        "feature": "temporal_urgency",
+        "description": "Reflects the immediacy or time-sensitivity of the event, often indicated by phrases like 'today', 'just', 'immediately', or 'on Friday', which can differ across categories.",
+        "possible_values": [
+          "high_urgency",
+          "medium_urgency",
+          "low_urgency",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "geographic_scope",
+        "description": "Indicates the spatial scale of the event or subject, from local to global, which can vary significantly between categories.",
+        "possible_values": [
+          "local",
+          "national",
+          "international",
+          "global",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "institutional_involvement",
+        "description": "Identifies the type of institution or organization primarily involved, such as government, corporation, or sports league, which is a strong discriminator.",
+        "possible_values": [
+          "governmental_body",
+          "private_corporation",
+          "legal_institution",
+          "space_agency",
+          "software_company",
+          "financial_exchange",
+          "sports_league",
+          "military_organization",
+          "political_body"
+        ]
+      },
+      {
+        "feature": "narrative_perspective",
+        "description": "Describes the point of view or framing of the text, such as objective reporting, personal anecdote, or speculative analysis, which varies by category.",
+        "possible_values": [
+          "objective_report",
+          "personal_account",
+          "analytical_speculation",
+          "institutional_statement",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "numerical_data_presence",
+        "description": "Indicates whether the text includes specific numerical data such as percentages, dollar amounts, or counts, which is common in business and science but less so in sports or world news.",
+        "possible_values": [
+          "high_numerical_density",
+          "moderate_numerical_density",
+          "low_numerical_density",
+          "no_numerical_data"
+        ]
+      },
+      {
+        "feature": "technical_jargon_density",
+        "description": "Measures the presence of specialized terminology, such as 'antivirus engine', 'severance payments', or 'central nervous system', which is higher in SciTech and Business.",
+        "possible_values": [
+          "high_jargon",
+          "moderate_jargon",
+          "low_jargon",
+          "no_jargon"
+        ]
+      },
+      {
+        "feature": "human_subject_focus",
+        "description": "Indicates whether the text centers on individual people (e.g., athletes, politicians) or abstract entities (e.g., markets, systems), which helps distinguish Sports and World from Business and SciTech.",
+        "possible_values": [
+          "individual_persons",
+          "collective_entities",
+          "abstract_concepts",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "outcome_orientation",
+        "description": "Reflects whether the text emphasizes a result or conclusion (e.g., 'won', 'approved', 'cut') versus a process or ongoing situation.",
+        "possible_values": [
+          "result_focused",
+          "process_focused",
+          "ongoing_situation",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "emotional_tone",
+        "description": "Captures the emotional valence or intensity of the text, such as celebratory, critical, or neutral, which can differ between categories.",
+        "possible_values": [
+          "positive",
+          "negative",
+          "neutral",
+          "mixed",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "source_attribution_style",
+        "description": "Describes how the source of the information is credited, such as 'Reuters', 'WASHINGTON --', or no attribution, which can vary by category and publication style.",
+        "possible_values": [
+          "news_agency_citation",
+          "location_header",
+          "institutional_header",
+          "no_source_attribution",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "proposed_features": [
+      {
+        "feature": "initial_body_orientation",
+        "description": "The orientation of the subject's body relative to the water surface at the very beginning of the action sequence.",
+        "possible_values": [
+          "horizontal_face_down",
+          "horizontal_face_up",
+          "vertical_upright",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "limb_movement_pattern",
+        "description": "The specific rhythmic or coordinated movement of the arms and legs during the primary action.",
+        "possible_values": [
+          "alternating_arms_opposite_legs",
+          "simultaneous_arms_simultaneous_legs",
+          "no_limb_movement",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "head_position_relative_to_water",
+        "description": "Whether the subject's head remains submerged, breaks the surface, or stays high above the water.",
+        "possible_values": [
+          "submerged",
+          "periodically_above_surface",
+          "consistently_above_surface",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "action_duration_and_continuity",
+        "description": "The temporal nature of the action, distinguishing between continuous sustained motion and a single brief event.",
+        "possible_values": [
+          "continuous_sustained",
+          "single_brief_event",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "environmental_setting",
+        "description": "The physical location and infrastructure surrounding the water body.",
+        "possible_values": [
+          "indoor_pool",
+          "outdoor_pool",
+          "natural_water_body",
+          "high_platform_over_water"
+        ]
+      },
+      {
+        "feature": "presence_of_starting_structure",
+        "description": "Whether a specific structure like a diving board or high platform is visible and used as the starting point.",
+        "possible_values": [
+          "diving_board",
+          "high_platform",
+          "pool_edge",
+          "none"
+        ]
+      },
+      {
+        "feature": "trajectory_direction",
+        "description": "The primary direction of the subject's movement through the space.",
+        "possible_values": [
+          "horizontal_forward",
+          "vertical_downward",
+          "stationary",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "water_interaction_type",
+        "description": "How the subject interacts with the water surface, specifically regarding splashing or displacement.",
+        "possible_values": [
+          "gliding_through",
+          "paddling_surface",
+          "plunging_entry",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "subject_visibility_over_time",
+        "description": "How the visibility of the subject changes from the start to the end of the clip.",
+        "possible_values": [
+          "consistently_visible",
+          "visible_then_submerged",
+          "submerged_then_visible",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "body_alignment",
+        "description": "The alignment of the subject's body parts (arms, torso, legs) during the action.",
+        "possible_values": [
+          "streamlined",
+          "bent_at_hips",
+          "extended_vertical",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "propulsion_mechanism",
+        "description": "The primary method used to generate forward or vertical movement.",
+        "possible_values": [
+          "arm_pulls",
+          "leg_kicks",
+          "gravity",
+          "not_applicable"
+        ]
+      },
+      {
+        "feature": "scene_complexity",
+        "description": "The number of other people or objects visible in the immediate vicinity of the action.",
+        "possible_values": [
+          "isolated_subject",
+          "spectators_present",
+          "crowded_environment",
+          "not_applicable"
+        ]
+      }
+    ]
+  }
+]
