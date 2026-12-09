@@ -312,6 +312,8 @@ generate_features_from_images(
 
 ### Tabular Data
 
+Tabular CSV inputs can use commas or semicolons. The reader tries commas first and retries with semicolons if the selected text column is missing.
+
 ```python
 from llm_feature_gen import discover_features_from_tabular, generate_features_from_tabular
 
