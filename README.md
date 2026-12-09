@@ -381,6 +381,21 @@ generate_features_multiclass(
 )
 ```
 
+
+### Deduplicating Repeated Texts
+
+`generate_features_batch` and `LLMFeatureTransformer.transform` automatically deduplicate repeated uncached texts before calling the provider while preserving the original row order, `File` IDs, and labels:
+
+```python
+from llm_feature_gen import LLMFeatureTransformer
+
+# "repeat" is sent to the provider once; all 3 rows are returned in order.
+features = LLMFeatureTransformer(
+    provider=provider,
+    discovered_features=schema,
+).fit_transform(["repeat", "unique", "repeat"])
+```
+
 ## End-to-End Example
 
 The repository includes a complete text-to-tabular example with checked-in expected outputs:
