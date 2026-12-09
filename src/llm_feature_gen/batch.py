@@ -219,7 +219,9 @@ def generate_features_batch(
     reuse one cache across differently configured providers.
 
     Status messages go to the ``llm_feature_gen.batch`` logger. The progress
-+   bar is shown only when ``show_progress`` is true and some texts are not cached.
+    bar is shown only when ``show_progress`` is true and some texts are not cached.
+    Repeated uncached texts are deduplicated before calling the provider while
+    preserving row order, ``File`` IDs, labels, and error metadata.
 
     ``on_error`` says what happens when a text gets no usable answer or an answer
     has a value outside a feature's allowed list. With ``"fill"`` (the default) the
@@ -294,8 +296,13 @@ def generate_features_batch(
     if cached_results:
         logger.info("Cache hits: %d / %d", len(cached_results), len(texts))
 
-    total_batches = (len(indices_to_process) + batch_size - 1) // batch_size
-    iterator = range(0, len(indices_to_process), batch_size)
+    pending_by_text: Dict[str, List[int]] = {}
+    for index in indices_to_process:
+        pending_by_text.setdefault(texts[index], []).append(index)
+    unique_pending_texts = list(pending_by_text.keys())
+
+    total_batches = (len(unique_pending_texts) + batch_size - 1) // batch_size
+    iterator = range(0, len(unique_pending_texts), batch_size)
     if show_progress and total_batches and _tqdm is not None:
         iterator = _tqdm(list(iterator), desc="Batch generation", unit="batch", total=total_batches)
 
@@ -304,8 +311,7 @@ def generate_features_batch(
     replaced_values: Dict[int, Dict[str, str]] = {}
 
     for batch_start in iterator:
-        batch_indices = indices_to_process[batch_start: batch_start + batch_size]
-        batch_texts = [texts[index] for index in batch_indices]
+        batch_texts = unique_pending_texts[batch_start: batch_start + batch_size]
 
         batch_failed = False
         try:
@@ -343,54 +349,60 @@ def generate_features_batch(
             responses = [{}] * len(batch_texts)
 
         cache_changed = False
-        for local_pos, global_index in enumerate(batch_indices):
+        for local_pos, text in enumerate(batch_texts):
+            target_indices = pending_by_text[text]
+            first_index = target_indices[0]
             parsed = responses[local_pos]
             replaced: Dict[str, str] = {}
             try:
                 inner, replaced = _checked_provider_response(parsed, discovered_features)
             except ValueError as exc:
-                logger.warning("Invalid batch response for text_%d: %s", global_index, exc)
+                logger.warning("Invalid batch response for text_%d: %s", first_index, exc)
                 if batch_failed:
                     inner = None
                 else:
                     try:
                         retry_response = _call_provider_batch(
                             provider,
-                            [texts[global_index]],
+                            [text],
                             full_prompt,
                             response_schema,
                             system_prompt,
                         )[0]
                         inner, replaced = _checked_provider_response(retry_response, discovered_features)
                     except Exception as retry_exc:
-                        logger.warning("Retry failed for text_%d: %s", global_index, retry_exc)
+                        logger.warning("Retry failed for text_%d: %s", first_index, retry_exc)
                         inner = None
 
             if inner is None:
-                batch_responses[global_index] = {}
-                failed_rows.append(global_index)
+                for global_index in target_indices:
+                    batch_responses[global_index] = {}
+                    failed_rows.append(global_index)
                 continue
 
-            batch_responses[global_index] = inner
+            for global_index in target_indices:
+                batch_responses[global_index] = dict(inner)
 
             if replaced:
-                replaced_values[global_index] = replaced
+                for global_index in target_indices:
+                    replaced_values[global_index] = dict(replaced)
                 # The row keeps the missing value, but it is not a successful answer:
                 # leave it out of the cache so a recovered provider can be asked again.
                 logger.info(
                     "text_%d: values outside the allowed list were replaced by %r and the answer was not cached: %s",
-                    global_index,
+                    first_index,
                     MISSING_FEATURE_VALUE,
                     replaced,
                 )
             elif cache is not None:
-                cache.set(texts[global_index], features_hash, inner, persist=False)
+                cache.set(text, features_hash, inner, persist=False)
                 cache_changed = True
 
         if cache is not None and cache_changed:
             cache.save()
 
     failed_rows.sort()
+    replaced_values = dict(sorted(replaced_values.items()))
     if on_error == "raise" and (failed_rows or replaced_values):
         raise GenerationError(
             f"{len(failed_rows)} of {len(texts)} texts got no usable answer and "
