@@ -312,6 +312,12 @@ generate_features_from_images(
 
 ### Tabular Data
 
+CSV inputs support both comma and semicolon delimiters.
+If the requested text column is missing after comma-separated
+parsing and only one column was detected, the library retries
+with a semicolon separator. Valid single-column CSV files
+remain supported.
+
 ```python
 from llm_feature_gen import discover_features_from_tabular, generate_features_from_tabular
 

@@ -123,6 +123,11 @@ def _prepare_tabular_inputs(
             df = pd.read_csv(file_path)
         except Exception:
             df = pd.read_csv(file_path, sep=";")
+        else:
+            if text_column not in df.columns and len(df.columns) == 1:
+                candidate = pd.read_csv(file_path, sep=";")
+                if text_column in candidate.columns:
+                    df = candidate
 
     elif suffix in [".xlsx", ".xls"]:
         df = pd.read_excel(file_path)
