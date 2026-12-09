@@ -21,6 +21,7 @@ import numpy as np
 
 from .providers.openai_provider import OpenAIProvider
 from .utils.image import image_to_base64
+from .utils.tabular import read_tabular_csv
 from .prompts import (
     image_generation_prompt,
     tabular_generation_prompt,
@@ -119,10 +120,7 @@ def _prepare_tabular_inputs(
     suffix = file_path.suffix.lower()
 
     if suffix == ".csv":
-        try:
-            df = pd.read_csv(file_path)
-        except Exception:
-            df = pd.read_csv(file_path, sep=";")
+        df = read_tabular_csv(file_path, text_column)
 
     elif suffix in [".xlsx", ".xls"]:
         df = pd.read_excel(file_path)

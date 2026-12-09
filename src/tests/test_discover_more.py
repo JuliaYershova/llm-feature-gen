@@ -532,7 +532,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
     def fake_read_csv(path, sep=","):
         calls.append(("csv", sep))
         if sep == ",":
-            raise ValueError("fallback")
+            raise pd.errors.ParserError("fallback")
         return pd.DataFrame({"text": ["c1", "c2"]})
 
     monkeypatch.setattr(pd, "read_csv", fake_read_csv)

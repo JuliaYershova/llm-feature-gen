@@ -21,6 +21,7 @@ import warnings
 from datetime import datetime
 
 from .utils.image import image_to_base64
+from .utils.tabular import read_tabular_csv
 from .utils.text import extract_text_from_file
 from dotenv import load_dotenv
 from .utils.video import extract_key_frames, extract_audio_track, downsample_batch
@@ -689,10 +690,7 @@ def discover_features_from_tabular(
     def load_file(file_path: Path):
         suffix = file_path.suffix.lower()
         if suffix == ".csv":
-            try:
-                return pd.read_csv(file_path)
-            except:
-                return pd.read_csv(file_path, sep=";")
+            return read_tabular_csv(file_path, text_column)
         elif suffix in [".xlsx", ".xls"]:
             return pd.read_excel(file_path)
         elif suffix == ".parquet":
