@@ -318,6 +318,28 @@ parsing and only one column was detected, the library retries
 with a semicolon separator. Valid single-column CSV files
 remain supported.
 
+For example, given a semicolon-delimited file `reviews.csv`:
+
+```csv
+review;label
+Great;positive
+Bad;negative
+```
+
+The file can be used directly for feature discovery:
+
+```python
+from llm_feature_gen import discover_features_from_tabular
+
+discover_features_from_tabular(
+    file_or_folder="reviews.csv",
+    text_column="review",
+)
+```
+
+No manual conversion to a comma-delimited CSV is required
+for this example.
+
 ```python
 from llm_feature_gen import discover_features_from_tabular, generate_features_from_tabular
 
