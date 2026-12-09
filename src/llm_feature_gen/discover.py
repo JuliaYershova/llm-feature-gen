@@ -690,15 +690,26 @@ def discover_features_from_tabular(
         suffix = file_path.suffix.lower()
         if suffix == ".csv":
             try:
-                return pd.read_csv(file_path)
-            except:
+                df = pd.read_csv(file_path)
+            except Exception:
                 return pd.read_csv(file_path, sep=";")
+
+            if text_column not in df.columns and len(df.columns) == 1:
+                candidate = pd.read_csv(file_path, sep=";")
+                if text_column in candidate.columns:
+                    return candidate
+
+            return df
+
         elif suffix in [".xlsx", ".xls"]:
             return pd.read_excel(file_path)
+
         elif suffix == ".parquet":
             return pd.read_parquet(file_path)
+
         elif suffix == ".json":
             return pd.read_json(file_path)
+
         else:
             raise ValueError(f"Unsupported format: {suffix}")
 
