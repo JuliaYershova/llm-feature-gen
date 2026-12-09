@@ -75,3 +75,25 @@ If `merge_to_single_csv=True`, the package also writes `outputs/all_feature_valu
 - a list of feature entries without the outer dictionary, which is wrapped automatically
 
 This means generation code can rely on a single in-memory schema form even when provider outputs vary slightly.
+
+## Discovery JSON
+### Duplicate and empty feature entries
+
+Feature extraction and validation normalize `proposed_features` by skipping empty feature names and keeping the first occurrence of any duplicated feature name in order. For example:
+
+```python
+from llm_feature_gen import LLMFeatureTransformer
+
+schema = {
+    "proposed_features": [
+        {"feature": "tone", "possible_values": ["positive", "negative"]},
+        {"feature": "tone", "possible_values": ["positive", "negative"]},
+        {"feature": ""},
+    ]
+}
+
+transformer = LLMFeatureTransformer(provider=provider, discovered_features=schema)
+features_df = transformer.fit_transform(["Great service", "Bad service"])
+# features_df.columns -> Index(['tone'])
+# transformer.get_feature_names_out() -> array(['tone'], dtype=object)
+```
