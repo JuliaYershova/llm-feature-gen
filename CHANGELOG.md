@@ -31,6 +31,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A video from which no usable frames could be taken (unreadable, very short or blurry) is now treated as a failed file in `assign_feature_values_from_folder`: with `on_error="raise"` it raises `GenerationError`, and with `"fill"` it counts towards `failure_threshold`. Before, it was skipped without a trace, so a run that skipped every video looked successful. Three such files in a row now stop a run with the default `failure_threshold=3` (#157).
+- Video generation takes the audio track only when the provider can transcribe it, and no longer puts `(Audio transcription not supported by provider)` into the prompt for a provider without `transcribe_audio` (#157).
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.

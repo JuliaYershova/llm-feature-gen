@@ -184,16 +184,13 @@ def _prepare_video_inputs(
     # -------------------------------------------------
     # 1) Audio → transcript (optional)
     # -------------------------------------------------
-    if use_audio:
+    if use_audio and hasattr(provider, "transcribe_audio"):
         audio_file = None
         try:
             audio_file = extract_audio_track(str(file_path))
 
             if audio_file and os.path.exists(audio_file):
-                if hasattr(provider, "transcribe_audio"):
-                    transcript_context = provider.transcribe_audio(audio_file)
-                else:
-                    transcript_context = "(Audio transcription not supported by provider)"
+                transcript_context = provider.transcribe_audio(audio_file)
 
         except Exception as e:
             print(f"Warning: Audio extraction failed for {file_path.name}: {e}")
@@ -666,6 +663,7 @@ def assign_feature_values_from_folder(
                 )
 
                 if not b64_list:
+                    _fail(filename, "No usable keyframes extracted from video")
                     continue
 
                 try:
