@@ -297,6 +297,16 @@ predictions = pipe.predict(test_texts)
 
 By default, each `fit()` discovers a new feature schema, which incurs an LLM call and can vary between runs. For cross-validation or parameter search, pass a saved `discovered_features` schema to avoid repeated discovery and schema changes.
 
+A custom `discovery_prompt` may use the `{n_classes}`, `{class_list}` and `{min_features}` placeholders. Other braces are kept as written, so an output example can be pasted as plain JSON:
+
+```python
+discovery_prompt = """Propose at least {min_features} features that separate {n_classes} groups:
+{class_list}
+Respond only with JSON like {"proposed_features": [{"feature": "...", "description": "...", "possible_values": ["..."]}]}"""
+
+transformer = LLMFeatureTransformer(provider=provider, discovery_prompt=discovery_prompt)
+```
+
 ### Images
 
 ```python

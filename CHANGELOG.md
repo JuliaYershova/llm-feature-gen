@@ -31,6 +31,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A custom discovery prompt with literal braces, such as a JSON output example, no longer makes `LLMFeatureTransformer.fit()` and the multiclass discovery helpers fail with `KeyError`; only the `{n_classes}`, `{class_list}` and `{min_features}` placeholders are filled.
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
