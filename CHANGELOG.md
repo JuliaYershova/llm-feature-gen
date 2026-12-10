@@ -31,6 +31,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- The API reference now lists the `batch`, `multiclass`, `sklearn` and `contracts` modules and `providers.base_provider`; `docs/outputs-schema.md` shows the keys a schema is checked for (`feature`, `description`, `possible_values`) instead of `name` and `type`; and `SUPPORT.md` and `docs/support.md` list the CI matrix as it is, with the full test suite on every runner (#161).
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
