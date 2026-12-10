@@ -1385,3 +1385,30 @@ def test_on_error_raise_stops_at_the_first_failing_tabular_row(
             root, "birds", schema, provider=FailingOnSecond(), output_dir=tmp_path / "out",
             text_column="text", label_column="label", on_error="raise",
         )
+
+
+@pytest.mark.parametrize("value", ["NA", "None", "null", "007", "1.10"])
+def test_generate_features_merge_copies_values_exactly_as_saved(tmp_path: Path, value: str):
+    root = tmp_path / "root"
+    (root / "c1").mkdir(parents=True)
+    (root / "c1" / "a.txt").write_text("hello", encoding="utf-8")
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(json.dumps({"proposed_features": [{"feature": "code"}]}), encoding="utf-8")
+
+    class ValueProvider(FakeProvider):
+        def text_features(self, text_list, prompt=None):
+            return [{"code": value}]
+
+    result = gen.generate_features(
+        root_folder=root,
+        discovered_features_path=schema_path,
+        output_dir=tmp_path / "out",
+        provider=ValueProvider(),
+        merge_to_single_csv=True,
+    )
+
+    def read_as_text(path):
+        return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+    assert list(read_as_text(result["c1"])["code"]) == [value]
+    assert list(read_as_text(result["__merged__"])["code"]) == [value]

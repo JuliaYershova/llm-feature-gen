@@ -31,6 +31,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `generate_features(..., merge_to_single_csv=True)` copies the values of the per-class CSV files into the merged file as they were saved. Before, pandas read `NA`, `None` and `null` as missing values and wrote empty cells, and turned `007` into `7` and `1.10` into `1.1` (#155).
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.
