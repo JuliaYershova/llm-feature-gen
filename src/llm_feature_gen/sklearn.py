@@ -20,7 +20,11 @@ from .providers.openai_provider import OpenAIProvider
 
 try:  # pragma: no cover - exercised when scikit-learn is installed
     from sklearn.base import BaseEstimator, TransformerMixin
+    from sklearn.exceptions import NotFittedError
 except ImportError:  # pragma: no cover - fallback is tested in minimal envs
+    class NotFittedError(ValueError, AttributeError):
+        """Fallback matching scikit-learn's NotFittedError hierarchy."""
+
     class BaseEstimator:
         """Small fallback so the transformer remains usable without sklearn."""
 
@@ -60,6 +64,16 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     ``transform(...).attrs["failed_rows"]`` and ``["replaced_values"]``. ``"raise"``
     raises :class:`llm_feature_gen.GenerationError` so that nothing downstream
     is fitted on placeholders.
+
+    The transformer follows the scikit-learn estimator contract: it raises
+    ``NotFittedError`` before :meth:`fit`, checks that :meth:`transform` gets as
+    many columns as :meth:`fit` saw, and can be pickled together with its
+    provider (the provider's connection is recreated on load). Discovery sees the
+    class names in sorted order, so the same labels give the same discovery
+    prompt whatever order the rows come in. When the transformer is cloned into
+    parallel workers, for example ``cross_val_score(..., n_jobs=2)``, pass
+    ``output_dir=None`` so that the workers do not all write the discovered
+    schema to the same file.
     """
 
     def __init__(
@@ -72,7 +86,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         cache: Optional[BatchTextCache] = None,
         min_features: int = 10,
         classes: Optional[Sequence[str]] = None,
-        output_dir: Union[str, Path] = "outputs",
+        output_dir: Optional[Union[str, Path]] = "outputs",
         output_filename: str = "discovered_text_features.json",
         retry_delay: float = 1.0,
         discovery_prompt: Optional[str] = None,
@@ -100,10 +114,24 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.show_progress = show_progress
         self.on_error = on_error
 
+    def __sklearn_tags__(self):  # pragma: no cover - sklearn >= 1.6 hook
+        tags = super().__sklearn_tags__()
+        tags.input_tags.string = True
+        tags.input_tags.one_d_array = True
+        tags.input_tags.two_d_array = True
+        tags.input_tags.sparse = False
+        tags.requires_fit = True
+        return tags
+
     def fit(self, X: Any, y: Any = None) -> "LLMFeatureTransformer":
         texts = self._as_text_list(X)
         self.provider_ = self.provider or OpenAIProvider()
         self.n_features_in_ = self._input_width(X)
+        # Like scikit-learn, record column names only when all of them are strings.
+        if isinstance(X, pd.DataFrame) and all(isinstance(c, str) for c in X.columns):
+            self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        elif hasattr(self, "feature_names_in_"):
+            delattr(self, "feature_names_in_")
 
         if self.discovered_features is None:
             self.discovered_features_ = discover_features_multiclass(
@@ -128,7 +156,14 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
 
     def transform(self, X: Any) -> pd.DataFrame:
         if not hasattr(self, "discovered_features_"):
-            raise ValueError("This LLMFeatureTransformer instance is not fitted yet.")
+            raise NotFittedError("This LLMFeatureTransformer instance is not fitted yet.")
+
+        width = self._input_width(X)
+        if width != self.n_features_in_:
+            raise ValueError(
+                f"X has {width} features, but LLMFeatureTransformer is expecting "
+                f"{self.n_features_in_} features as input."
+            )
 
         texts = self._as_text_list(X)
         if not self.use_batch:
@@ -166,9 +201,20 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         return df.loc[:, self.feature_names_]
 
     def get_feature_names_out(self, input_features: Any = None) -> np.ndarray:
-        _ = input_features
         if not hasattr(self, "feature_names_"):
-            raise ValueError("This LLMFeatureTransformer instance is not fitted yet.")
+            raise NotFittedError("This LLMFeatureTransformer instance is not fitted yet.")
+        if input_features is not None:
+            provided = [str(f) for f in input_features]
+            if hasattr(self, "feature_names_in_"):
+                expected = list(self.feature_names_in_)
+                if provided != expected:
+                    raise ValueError(
+                        f"input_features {provided!r} does not match feature_names_in_ {expected!r}."
+                    )
+            elif len(provided) != self.n_features_in_:
+                raise ValueError(
+                    f"input_features has length {len(provided)}, expected {self.n_features_in_}."
+                )
         return np.asarray(self.feature_names_, dtype=object)
 
     def _as_text_list(self, X: Any) -> list[str]:
@@ -205,7 +251,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         if y is None:
             return ["category_1", "category_2"]
         labels = pd.unique(np.asarray(y, dtype=object).ravel())
-        return [str(label) for label in labels]
+        return sorted(str(label) for label in labels)
 
 
 __all__ = ["LLMFeatureTransformer"]

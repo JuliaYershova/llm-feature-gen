@@ -369,6 +369,20 @@ class LocalProvider(BaseProvider):
 
         return results
 
+    def __getstate__(self) -> Dict[str, Any]:
+        state = self.__dict__.copy()
+        state.pop("client", None)
+        state["_whisper_model"] = None
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self.client = OpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            timeout=300.0,
+        )
+
     def transcribe_audio(self, audio_path: str) -> str:
         """
         Transcribes audio file using local Faster-Whisper.

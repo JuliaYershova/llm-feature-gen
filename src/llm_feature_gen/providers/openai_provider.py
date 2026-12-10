@@ -529,6 +529,22 @@ class OpenAIProvider(BaseProvider):
 
         return results
 
+    def __getstate__(self) -> Dict[str, Any]:
+        state = self.__dict__.copy()
+        state.pop("client", None)
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        if self.is_azure:
+            self.client = openai.AzureOpenAI(
+                api_key=self.api_key,
+                api_version=self.api_version,
+                azure_endpoint=self.endpoint,
+            )
+        else:
+            self.client = OpenAI(api_key=self.api_key)
+
     def transcribe_audio(self, audio_path: str) -> str:
         """
         Transcribes audio file using OpenAI Whisper (Cloud).

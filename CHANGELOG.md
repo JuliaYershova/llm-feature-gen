@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file.
 - Explicit support documentation via `SUPPORT.md`, a docs support matrix, and PyPI classifiers for supported operating systems and Python versions.
 - Lightweight offline integration and smoke tests covering discovery output artifacts, generation CSV output, local-provider compatibility, and optional parser behavior.
 - Configurable `min_features` discovery parameter for text, tabular, image, and video workflows.
+- `LLMFeatureTransformer` follows the scikit-learn estimator contract more closely (#152): `transform` and `get_feature_names_out` raise `NotFittedError` (a `ValueError` subclass, so existing `except ValueError` code keeps working) before `fit`; `fit` records `feature_names_in_` for a DataFrame with string column names; `get_feature_names_out(input_features)` checks `input_features` against what `fit` saw; and the transformer declares scikit-learn tags (string input, no sparse input).
+- A fitted `LLMFeatureTransformer` can be pickled together with `LocalProvider` and `OpenAIProvider` (also Azure); the client connection is dropped when pickling and created again on loading, so `cross_val_score(..., n_jobs=2)` and `joblib` work. `output_dir=None` skips writing the discovered schema, which avoids parallel workers writing one file.
 
 ### Changed
 
@@ -25,6 +27,7 @@ All notable changes to this project will be documented in this file.
 - OpenAI and Azure providers now prefer structured outputs while falling back to JSON-object mode for deployments that do not support JSON Schema.
 - `max_completion_tokens` is the preferred completion limit; `max_tokens` remains a compatible alias.
 - Discovery and generation helpers accept custom system prompts, and invalid batch responses are no longer cached.
+- `LLMFeatureTransformer.fit` passes the class names derived from `y` to discovery in sorted order, so the same labels give the same discovery prompt whatever the order of the rows. Before, the order of first appearance in `y` was used; pass `classes=` to choose the order yourself. `transform` now raises a `ValueError` when `X` has a different number of columns than the data given to `fit` (#152).
 
 ### Fixed
 

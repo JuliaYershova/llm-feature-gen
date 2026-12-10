@@ -473,7 +473,7 @@ def discover_features_from_texts(
         prompt: Optional[str] = None,
         provider: Optional[OpenAIProvider] = None,
         as_set: bool = True,  # same semantics as image version
-        output_dir: str | Path = "outputs",
+        output_dir: Optional[str | Path] = "outputs",
         output_filename: Optional[str] = None,
         num_classes: Optional[int] = None,
         min_features: Optional[int] = None,
@@ -606,19 +606,20 @@ def discover_features_from_texts(
     _validate_discovery_result(result_list)
 
     # -------------------------------------------------
-    # 4) save
+    # 4) save (skipped when output_dir is None for in-memory CV workers)
     # -------------------------------------------------
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if output_dir is not None:
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
 
-    if output_filename is None:
-        output_filename = "discovered_text_features.json"
+        if output_filename is None:
+            output_filename = "discovered_text_features.json"
 
-    output_path = output_dir / output_filename
+        output_path = output_dir / output_filename
 
-    _save_discovery_result(result_list, output_path)
+        _save_discovery_result(result_list, output_path)
 
-    print(f"Features saved to {output_path}")
+        print(f"Features saved to {output_path}")
 
     # -------------------------------------------------
     # 5) return behavior
