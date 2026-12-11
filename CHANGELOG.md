@@ -32,6 +32,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
+- `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).
+- `OpenAIProvider` removes a Markdown code fence around a JSON answer before it gives up on parsing it, and `transcribe_audio` retries a rate-limit error like the chat calls do (#159).
 - A video from which no usable frames could be taken (unreadable, very short or blurry) is now treated as a failed file in `assign_feature_values_from_folder`: with `on_error="raise"` it raises `GenerationError`, and with `"fill"` it counts towards `failure_threshold`. Before, it was skipped without a trace, so a run that skipped every video looked successful. Three such files in a row now stop a run with the default `failure_threshold=3` (#157).
 - Video generation takes the audio track only when the provider can transcribe it, and no longer puts `(Audio transcription not supported by provider)` into the prompt for a provider without `transcribe_audio` (#157).
 - `generate_features(..., merge_to_single_csv=True)` copies the values of the per-class CSV files into the merged file as they were saved. Before, pandas read `NA`, `None` and `null` as missing values and wrote empty cells, and turned `007` into `7` and `1.10` into `1.1` (#155).
