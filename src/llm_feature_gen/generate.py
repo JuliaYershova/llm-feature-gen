@@ -850,7 +850,8 @@ def generate_features(
         csv_paths[cls] = str(csv_path)
 
         if merge_to_single_csv:
-            dfs.append(pd.read_csv(csv_path))
+            # Read as text: the merge must copy the values as saved, so "NA" stays "NA" and "007" stays "007".
+            dfs.append(pd.read_csv(csv_path, dtype=str, keep_default_na=False))
 
     if merge_to_single_csv and dfs:
         merged_path = Path(output_dir) / merged_csv_name

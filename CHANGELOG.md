@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `generate_features(..., merge_to_single_csv=True)` copies the values of the per-class CSV files into the merged file as they were saved. Before, pandas read `NA`, `None` and `null` as missing values and wrote empty cells, and turned `007` into `7` and `1.10` into `1.1` (#155).
 - A run in which every answer comes from the cache no longer writes the cache file again, so a complete cache can be used read-only, for example when it is shared together with course materials, and clones that share one cache do not all rewrite the same file (#112).
 - `LLMFeatureTransformer` accepts a saved discovery schema loaded with `json.load` (a list with one schema object) instead of failing with "discovered_features must include at least one feature name".
 - A custom discovery prompt with literal braces, such as a JSON output example, no longer makes `LLMFeatureTransformer.fit()` and the multiclass discovery helpers fail with `KeyError`; only the `{n_classes}`, `{class_list}` and `{min_features}` placeholders are filled.
