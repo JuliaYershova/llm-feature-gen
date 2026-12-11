@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- A custom discovery prompt with literal braces, such as a JSON output example, no longer makes `LLMFeatureTransformer.fit()` and the multiclass discovery helpers fail with `KeyError`; only the `{n_classes}`, `{class_list}` and `{min_features}` placeholders are filled.
 - Preserve pandas input indices in both transformer generation modes, avoiding label misalignment and inconsistent row counts in mixed-column pandas outputs (#82).
 - The API reference now lists the `batch`, `multiclass`, `sklearn` and `contracts` modules and `providers.base_provider`; `docs/outputs-schema.md` shows the keys a schema is checked for (`feature`, `description`, `possible_values`) instead of `name` and `type`; and `SUPPORT.md` and `docs/support.md` list the CI matrix as it is, with the full test suite on every runner (#161).
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.

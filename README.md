@@ -340,6 +340,18 @@ features["target"] = pd.Series([1, 0], index=X.index)
 assert features["target"].tolist() == [1, 0]
 ```
 
+#### Custom discovery prompt
+
+A custom `discovery_prompt` may use the `{n_classes}`, `{class_list}` and `{min_features}` placeholders. Other braces are kept as written, so an output example can be pasted as plain JSON:
+
+```python
+discovery_prompt = """Propose at least {min_features} features that separate {n_classes} groups:
+{class_list}
+Respond only with JSON like {"proposed_features": [{"feature": "...", "description": "...", "possible_values": ["..."]}]}"""
+
+transformer = LLMFeatureTransformer(provider=provider, discovery_prompt=discovery_prompt)
+```
+
 ### Images
 
 ```python
