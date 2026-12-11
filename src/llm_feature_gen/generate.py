@@ -336,23 +336,13 @@ def _provider_call_kwargs(
 
 def _extract_feature_names(discovered_features: Any) -> List[str]:
     """
-    Try to get feature names from discovered_features.
+    Try to get deduplicated, non-empty feature names from discovered_features.
     Supports:
       - {"proposed_features": [ {"feature": "..."}, ... ]}
       - [{"feature": "..."}, ...]
       - ["feature a", "feature b"]
     """
-    if isinstance(discovered_features, list):
-        discovered_features = {"proposed_features": discovered_features}
-
-    feats = discovered_features.get("proposed_features", [])
-    names: List[str] = []
-    for f in feats:
-        if isinstance(f, dict) and "feature" in f:
-            names.append(f["feature"])
-        elif isinstance(f, str):
-            names.append(f)
-    return names
+    return [spec["feature"] for spec in _iter_feature_specs(discovered_features)]
 
 
 def _iter_feature_specs(discovered_features: Any) -> List[Dict[str, Any]]:
