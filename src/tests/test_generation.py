@@ -111,11 +111,9 @@ def test_prepare_video_inputs_handles_audio_and_missing_frames(tmp_path: Path, m
     assert removed == [str(audio_path)]
 
     provider_no_audio = SimpleNamespace()
-    audio_path_2 = tmp_path / "audio2.wav"
-    audio_path_2.write_bytes(b"audio")
-    monkeypatch.setattr(gen, "extract_audio_track", lambda path: str(audio_path_2))
+    monkeypatch.setattr(gen, "extract_audio_track", lambda path: pytest.fail("extract_audio_track should not run without transcribe_audio"))
     frames, transcript = gen._prepare_video_inputs(tmp_path / "video.mp4", use_audio=True, provider=provider_no_audio)
-    assert transcript == "(Audio transcription not supported by provider)"
+    assert transcript is None
 
     monkeypatch.setattr(gen, "extract_audio_track", lambda path: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr(gen, "extract_key_frames", lambda path, frame_limit=6: [])
@@ -805,7 +803,7 @@ def test_assign_feature_values_tabular_rows_count_repeated_provider_failures(
         def text_features(self, text_list, prompt=None):
             return [{"error": "invalid output"}]
 
-    with pytest.raises(gen.GenerationCircuitBreakerError, match="rows.csv__row_1"):
+    with pytest.raises(gen.GenerationCircuitBreakerError, match="2 consecutive provider/output failures.*rows.csv__row_1"):
         gen.assign_feature_values_from_folder(
             folder_path=root,
             class_name="classRows",
@@ -919,6 +917,7 @@ def test_assign_feature_values_from_folder_covers_remaining_branches(tmp_path: P
         provider=InvalidStringProvider(),
         output_dir=tmp_path / "out_invalid",
         text_column="text",
+        failure_threshold=0,
     )
     df = pd.read_csv(csv_path)
     assert df.empty
@@ -1426,3 +1425,22 @@ def test_sample_schemas_in_the_repository_are_usable(modality):
     schema = gen.load_discovered_features(path)
 
     assert gen._extract_feature_names(schema)
+
+
+def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    root = tmp_path / "root"
+    (root / "classVid").mkdir(parents=True)
+    (root / "classVid" / "clip.mp4").write_bytes(b"x")
+    monkeypatch.setattr(gen, "extract_key_frames", lambda path, frame_limit=6: [])
+    monkeypatch.setattr(gen, "tqdm", None)
+
+    with pytest.raises(gen.GenerationError, match="No usable keyframes"):
+        gen.assign_feature_values_from_folder(
+            folder_path=root,
+            class_name="classVid",
+            discovered_features={"proposed_features": [{"feature": "f1"}]},
+            provider=FakeProvider(),
+            output_dir=tmp_path / "out",
+            use_audio=False,
+            on_error="raise",
+        )
