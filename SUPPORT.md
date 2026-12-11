@@ -9,9 +9,10 @@ Current CI coverage:
 
 | Runner | Python versions | Coverage level |
 | --- | --- | --- |
-| `ubuntu-latest` | 3.9, 3.11, 3.13 | Full test suite |
-| `macos-latest` | 3.11 | Smoke test |
-| `windows-latest` | 3.11 | Smoke test |
+| `ubuntu-24.04` | 3.9 | Full test suite |
+| `ubuntu-latest` | 3.11, 3.13 | Full test suite |
+| `macos-latest` | 3.11 | Full test suite |
+| `windows-latest` | 3.11 | Full test suite |
 
 Practical notes:
 

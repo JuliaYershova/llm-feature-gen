@@ -184,16 +184,13 @@ def _prepare_video_inputs(
     # -------------------------------------------------
     # 1) Audio → transcript (optional)
     # -------------------------------------------------
-    if use_audio:
+    if use_audio and hasattr(provider, "transcribe_audio"):
         audio_file = None
         try:
             audio_file = extract_audio_track(str(file_path))
 
             if audio_file and os.path.exists(audio_file):
-                if hasattr(provider, "transcribe_audio"):
-                    transcript_context = provider.transcribe_audio(audio_file)
-                else:
-                    transcript_context = "(Audio transcription not supported by provider)"
+                transcript_context = provider.transcribe_audio(audio_file)
 
         except Exception as e:
             print(f"Warning: Audio extraction failed for {file_path.name}: {e}")
@@ -286,14 +283,20 @@ def load_discovered_features(path: Union[str, Path]) -> Dict[str, Any]:
         data = json.load(f)
 
     _validate_discovered_schema(data)
+    return _normalize_discovered_features(data)
 
-    # normalize
+
+def _normalize_discovered_features(data: Any) -> Any:
+    """Normalize list-shaped discovered features into a ``proposed_features`` dict.
+
+    Discovery writes ``[{"proposed_features": [...]}]`` to disk, so the parsed
+    file (for example from ``json.load``) is unwrapped. A plain list of feature
+    entries is wrapped, and any other value is returned unchanged.
+    """
     if isinstance(data, list):
         if len(data) == 1 and isinstance(data[0], dict) and "proposed_features" in data[0]:
-            data = data[0]
-        else:
-            data = {"proposed_features": data}
-
+            return data[0]
+        return {"proposed_features": data}
     return data
 
 
@@ -666,6 +669,7 @@ def assign_feature_values_from_folder(
                 )
 
                 if not b64_list:
+                    _fail(filename, "No usable keyframes extracted from video")
                     continue
 
                 try:
@@ -844,7 +848,8 @@ def generate_features(
         csv_paths[cls] = str(csv_path)
 
         if merge_to_single_csv:
-            dfs.append(pd.read_csv(csv_path))
+            # Read as text: the merge must copy the values as saved, so "NA" stays "NA" and "007" stays "007".
+            dfs.append(pd.read_csv(csv_path, dtype=str, keep_default_na=False))
 
     if merge_to_single_csv and dfs:
         merged_path = Path(output_dir) / merged_csv_name

@@ -28,12 +28,21 @@ All notable changes to this project will be documented in this file.
 - `max_completion_tokens` is the preferred completion limit; `max_tokens` remains a compatible alias.
 - Discovery and generation helpers accept custom system prompts, and invalid batch responses are no longer cached.
 - `LLMFeatureTransformer.fit` passes the class names derived from `y` to discovery in sorted order, so the same labels give the same discovery prompt whatever the order of the rows. Before, the order of first appearance in `y` was used; pass `classes=` to choose the order yourself. `transform` now raises a `ValueError` when `X` has a different number of columns than the data given to `fit` (#152).
+- `LLMFeatureTransformer.transform` returns the result with the index of a pandas `Series` or `DataFrame` it was given, where it used to return a new `0..n-1` index. Lists and arrays are unchanged (#82).
 
 ### Fixed
 
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
 - `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).
 - `OpenAIProvider` removes a Markdown code fence around a JSON answer before it gives up on parsing it, and `transcribe_audio` retries a rate-limit error like the chat calls do (#159).
+- A video from which no usable frames could be taken (unreadable, very short or blurry) is now treated as a failed file in `assign_feature_values_from_folder`: with `on_error="raise"` it raises `GenerationError`, and with `"fill"` it counts towards `failure_threshold`. Before, it was skipped without a trace, so a run that skipped every video looked successful. Three such files in a row now stop a run with the default `failure_threshold=3` (#157).
+- Video generation takes the audio track only when the provider can transcribe it, and no longer puts `(Audio transcription not supported by provider)` into the prompt for a provider without `transcribe_audio` (#157).
+- `generate_features(..., merge_to_single_csv=True)` copies the values of the per-class CSV files into the merged file as they were saved. Before, pandas read `NA`, `None` and `null` as missing values and wrote empty cells, and turned `007` into `7` and `1.10` into `1.1` (#155).
+- A run in which every answer comes from the cache no longer writes the cache file again, so a complete cache can be used read-only, for example when it is shared together with course materials, and clones that share one cache do not all rewrite the same file (#112).
+- `LLMFeatureTransformer` accepts a saved discovery schema loaded with `json.load` (a list with one schema object) instead of failing with "discovered_features must include at least one feature name".
+- A custom discovery prompt with literal braces, such as a JSON output example, no longer makes `LLMFeatureTransformer.fit()` and the multiclass discovery helpers fail with `KeyError`; only the `{n_classes}`, `{class_list}` and `{min_features}` placeholders are filled.
+- Preserve pandas input indices in both transformer generation modes, avoiding label misalignment and inconsistent row counts in mixed-column pandas outputs (#82).
+- The API reference now lists the `batch`, `multiclass`, `sklearn` and `contracts` modules and `providers.base_provider`; `docs/outputs-schema.md` shows the keys a schema is checked for (`feature`, `description`, `possible_values`) instead of `name` and `type`; and `SUPPORT.md` and `docs/support.md` list the CI matrix as it is, with the full test suite on every runner (#161).
 - Improved offline test coverage for higher-level workflows so support claims are backed by end-to-end checks, not only unit tests.
 - Added a generation circuit breaker so repeated provider/output failures abort long runs instead of wasting the whole batch.
 - Documented the required Jupyter kernel restart after notebook installs to avoid immediate `ModuleNotFoundError` imports.

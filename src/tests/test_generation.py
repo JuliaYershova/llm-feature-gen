@@ -111,11 +111,9 @@ def test_prepare_video_inputs_handles_audio_and_missing_frames(tmp_path: Path, m
     assert removed == [str(audio_path)]
 
     provider_no_audio = SimpleNamespace()
-    audio_path_2 = tmp_path / "audio2.wav"
-    audio_path_2.write_bytes(b"audio")
-    monkeypatch.setattr(gen, "extract_audio_track", lambda path: str(audio_path_2))
+    monkeypatch.setattr(gen, "extract_audio_track", lambda path: pytest.fail("extract_audio_track should not run without transcribe_audio"))
     frames, transcript = gen._prepare_video_inputs(tmp_path / "video.mp4", use_audio=True, provider=provider_no_audio)
-    assert transcript == "(Audio transcription not supported by provider)"
+    assert transcript is None
 
     monkeypatch.setattr(gen, "extract_audio_track", lambda path: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr(gen, "extract_key_frames", lambda path, frame_limit=6: [])
@@ -805,7 +803,7 @@ def test_assign_feature_values_tabular_rows_count_repeated_provider_failures(
         def text_features(self, text_list, prompt=None):
             return [{"error": "invalid output"}]
 
-    with pytest.raises(gen.GenerationCircuitBreakerError, match="rows.csv__row_1"):
+    with pytest.raises(gen.GenerationCircuitBreakerError, match="2 consecutive provider/output failures.*rows.csv__row_1"):
         gen.assign_feature_values_from_folder(
             folder_path=root,
             class_name="classRows",
@@ -919,6 +917,7 @@ def test_assign_feature_values_from_folder_covers_remaining_branches(tmp_path: P
         provider=InvalidStringProvider(),
         output_dir=tmp_path / "out_invalid",
         text_column="text",
+        failure_threshold=0,
     )
     df = pd.read_csv(csv_path)
     assert df.empty
@@ -1384,4 +1383,64 @@ def test_on_error_raise_stops_at_the_first_failing_tabular_row(
         gen.assign_feature_values_from_folder(
             root, "birds", schema, provider=FailingOnSecond(), output_dir=tmp_path / "out",
             text_column="text", label_column="label", on_error="raise",
+        )
+
+
+@pytest.mark.parametrize("value", ["NA", "None", "null", "007", "1.10"])
+def test_generate_features_merge_copies_values_exactly_as_saved(tmp_path: Path, value: str):
+    root = tmp_path / "root"
+    (root / value).mkdir(parents=True)
+    (root / value / "a.txt").write_text("hello", encoding="utf-8")
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(json.dumps({"proposed_features": [{"feature": "code"}]}), encoding="utf-8")
+
+    class ValueProvider(FakeProvider):
+        def text_features(self, text_list, prompt=None):
+            return [{"code": value}]
+
+    result = gen.generate_features(
+        root_folder=root,
+        discovered_features_path=schema_path,
+        output_dir=tmp_path / "out",
+        provider=ValueProvider(),
+        merge_to_single_csv=True,
+    )
+
+    def read_as_text(path):
+        return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+    assert list(read_as_text(result[value])["code"]) == [value]
+    merged = read_as_text(result["__merged__"])
+    assert list(merged["code"]) == [value]
+    assert list(merged["Class"]) == [value]
+
+
+@pytest.mark.parametrize("modality", ["text", "tabular", "image"])
+def test_sample_schemas_in_the_repository_are_usable(modality):
+    # The tutorial reads these files, so a saved provider error must not be committed in their place.
+    path = Path(__file__).resolve().parents[2] / "outputs" / f"discovered_{modality}_features.json"
+    if not path.exists():
+        pytest.skip("sample outputs are only available in a repository checkout")
+
+    schema = gen.load_discovered_features(path)
+
+    assert gen._extract_feature_names(schema)
+
+
+def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    root = tmp_path / "root"
+    (root / "classVid").mkdir(parents=True)
+    (root / "classVid" / "clip.mp4").write_bytes(b"x")
+    monkeypatch.setattr(gen, "extract_key_frames", lambda path, frame_limit=6: [])
+    monkeypatch.setattr(gen, "tqdm", None)
+
+    with pytest.raises(gen.GenerationError, match="No usable keyframes"):
+        gen.assign_feature_values_from_folder(
+            folder_path=root,
+            class_name="classVid",
+            discovered_features={"proposed_features": [{"feature": "f1"}]},
+            provider=FakeProvider(),
+            output_dir=tmp_path / "out",
+            use_audio=False,
+            on_error="raise",
         )
