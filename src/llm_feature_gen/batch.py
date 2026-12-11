@@ -282,9 +282,11 @@ def generate_features_batch(
                     cache.delete(text, features_hash, persist=False)
                     cache_changed = True
                 else:
+                    # A usable cached answer is returned as it is stored, since
+                    # validation either accepts it unchanged or rejects it above.
+                    # It is not written again, so a fully cached run does not touch
+                    # (or need write access to) the cache file.
                     cached_results[index] = validated_cached
-                    cache.set(text, features_hash, validated_cached, persist=False)
-                    cache_changed = True
                     continue
         indices_to_process.append(index)
 
