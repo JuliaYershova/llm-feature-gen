@@ -1390,8 +1390,8 @@ def test_on_error_raise_stops_at_the_first_failing_tabular_row(
 @pytest.mark.parametrize("value", ["NA", "None", "null", "007", "1.10"])
 def test_generate_features_merge_copies_values_exactly_as_saved(tmp_path: Path, value: str):
     root = tmp_path / "root"
-    (root / "c1").mkdir(parents=True)
-    (root / "c1" / "a.txt").write_text("hello", encoding="utf-8")
+    (root / value).mkdir(parents=True)
+    (root / value / "a.txt").write_text("hello", encoding="utf-8")
     schema_path = tmp_path / "schema.json"
     schema_path.write_text(json.dumps({"proposed_features": [{"feature": "code"}]}), encoding="utf-8")
 
@@ -1410,5 +1410,19 @@ def test_generate_features_merge_copies_values_exactly_as_saved(tmp_path: Path, 
     def read_as_text(path):
         return pd.read_csv(path, dtype=str, keep_default_na=False)
 
-    assert list(read_as_text(result["c1"])["code"]) == [value]
-    assert list(read_as_text(result["__merged__"])["code"]) == [value]
+    assert list(read_as_text(result[value])["code"]) == [value]
+    merged = read_as_text(result["__merged__"])
+    assert list(merged["code"]) == [value]
+    assert list(merged["Class"]) == [value]
+
+
+@pytest.mark.parametrize("modality", ["text", "tabular", "image"])
+def test_sample_schemas_in_the_repository_are_usable(modality):
+    # The tutorial reads these files, so a saved provider error must not be committed in their place.
+    path = Path(__file__).resolve().parents[2] / "outputs" / f"discovered_{modality}_features.json"
+    if not path.exists():
+        pytest.skip("sample outputs are only available in a repository checkout")
+
+    schema = gen.load_discovered_features(path)
+
+    assert gen._extract_feature_names(schema)

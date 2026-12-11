@@ -286,14 +286,20 @@ def load_discovered_features(path: Union[str, Path]) -> Dict[str, Any]:
         data = json.load(f)
 
     _validate_discovered_schema(data)
+    return _normalize_discovered_features(data)
 
-    # normalize
+
+def _normalize_discovered_features(data: Any) -> Any:
+    """Normalize list-shaped discovered features into a ``proposed_features`` dict.
+
+    Discovery writes ``[{"proposed_features": [...]}]`` to disk, so the parsed
+    file (for example from ``json.load``) is unwrapped. A plain list of feature
+    entries is wrapped, and any other value is returned unchanged.
+    """
     if isinstance(data, list):
         if len(data) == 1 and isinstance(data[0], dict) and "proposed_features" in data[0]:
-            data = data[0]
-        else:
-            data = {"proposed_features": data}
-
+            return data[0]
+        return {"proposed_features": data}
     return data
 
 
