@@ -308,6 +308,61 @@ with open("outputs/discovered_text_features.json", encoding="utf-8") as f:
 transformer = LLMFeatureTransformer(discovered_features=schema)
 ```
 
+#### Pandas indices and mixed-column outputs
+
+For pandas Series and DataFrame inputs, generated features keep the input index,
+including its names and MultiIndex levels, in both batch and one-by-one mode.
+List and NumPy array inputs keep a RangeIndex. This preserves alignment when
+assigning indexed labels or combining text features with numeric columns through
+`ColumnTransformer.set_output(transform="pandas")`.
+
+The following example is fully offline and does not require an API key:
+
+```python
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from llm_feature_gen import LLMFeatureTransformer
+
+class OfflineProvider:
+    def text_features(self, texts, **kwargs):
+        return [{"features": {"topic": text}} for text in texts]
+
+schema = {"proposed_features": [{
+    "feature": "topic",
+    "description": "Echo the synthetic topic for this offline example.",
+    "possible_values": ["billing", "access"],
+}]}
+X = pd.DataFrame(
+    {"body": ["billing", "access"], "age": [28, 50]},
+    index=pd.Index([205, 101], name="client_id"),
+)
+combined = ColumnTransformer([
+    ("llm", LLMFeatureTransformer(
+        provider=OfflineProvider(), discovered_features=schema,
+        show_progress=False,
+    ), "body"),
+    ("numeric", "passthrough", ["age"]),
+]).set_output(transform="pandas")
+
+features = combined.fit_transform(X)
+pd.testing.assert_index_equal(features.index, X.index)
+assert features["llm__topic"].tolist() == ["billing", "access"]
+features["target"] = pd.Series([1, 0], index=X.index)
+assert features["target"].tolist() == [1, 0]
+```
+
+#### Custom discovery prompt
+
+A custom `discovery_prompt` may use the `{n_classes}`, `{class_list}` and `{min_features}` placeholders. Other braces are kept as written, so an output example can be pasted as plain JSON:
+
+```python
+discovery_prompt = """Propose at least {min_features} features that separate {n_classes} groups:
+{class_list}
+Respond only with JSON like {"proposed_features": [{"feature": "...", "description": "...", "possible_values": ["..."]}]}"""
+
+transformer = LLMFeatureTransformer(provider=provider, discovery_prompt=discovery_prompt)
+```
+
 ### Images
 
 ```python
