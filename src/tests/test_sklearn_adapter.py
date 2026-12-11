@@ -160,6 +160,39 @@ def test_llm_feature_transformer_forwards_openai_prompts(tmp_path):
     assert transformer.get_params()["generation_prompt"] == "custom generation task"
 
 
+def test_llm_feature_transformer_accepts_discovery_prompt_with_json_example(tmp_path):
+    # Regression: a custom discovery prompt with a JSON output example used to
+    # raise KeyError in fit(), because the template was filled with str.format.
+    json_example = '{"proposed_features": [{"feature": "...", "possible_values": ["..."]}]}'
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider,
+        output_dir=tmp_path,
+        min_features=2,
+        discovery_prompt=(
+            "Propose {min_features} features for {n_classes} groups:\n{class_list}\n"
+            "Return JSON like " + json_example
+        ),
+    )
+
+    result = transformer.fit_transform(["need invoice", "cannot log in"], ["billing", "access"])
+
+    discovery_prompt = provider.calls[0]["prompt"]
+    assert discovery_prompt.startswith("Propose 2 features for 2 groups:\n  - access\n  - billing")
+    assert discovery_prompt.endswith("Return JSON like " + json_example)
+    assert result["topic"].tolist() == ["billing", "access"]
+
+
+def test_llm_feature_transformer_keeps_discovery_prompt_without_placeholders(tmp_path):
+    prompt = 'Propose features. Answer with {"proposed_features": []} filled in.'
+    provider = FakeTextProvider()
+    LLMFeatureTransformer(provider=provider, output_dir=tmp_path, discovery_prompt=prompt).fit(
+        ["need invoice"]
+    )
+
+    assert provider.calls[0]["prompt"] == prompt
+
+
 def test_llm_feature_transformer_uses_supplied_schema_and_dataframe_column():
     provider = FakeTextProvider()
     transformer = LLMFeatureTransformer(
@@ -226,6 +259,24 @@ def test_llm_feature_transformer_loads_schema_path_and_uses_default_provider(tmp
 
     assert result.to_dict(orient="records") == [{"topic": "billing"}]
     assert provider.calls[0]["texts"] == ["need invoice"]
+
+
+def test_llm_feature_transformer_accepts_discovery_file_loaded_with_json(tmp_path):
+    # Discovery saves the schema as a list with one object; json.load returns that list.
+    schema_path = tmp_path / "discovered_text_features.json"
+    schema_path.write_text(
+        json.dumps([{"proposed_features": [{"feature": "topic"}]}]),
+        encoding="utf-8",
+    )
+    loaded = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    from_path = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=schema_path)
+    from_memory = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=loaded)
+
+    result = from_memory.fit_transform(["need invoice"])
+
+    assert result.to_dict(orient="records") == [{"topic": "billing"}]
+    assert from_memory.discovered_features_ == from_path.fit(["need invoice"]).discovered_features_
 
 
 def test_llm_feature_transformer_accepts_common_single_column_inputs():
