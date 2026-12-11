@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - Configurable `min_features` discovery parameter for text, tabular, image, and video workflows.
 - `LLMFeatureTransformer` follows the scikit-learn estimator contract more closely (#152): `transform` and `get_feature_names_out` raise `NotFittedError` (a `ValueError` subclass, so existing `except ValueError` code keeps working) before `fit`; `fit` records `feature_names_in_` for a DataFrame with string column names; `get_feature_names_out(input_features)` checks `input_features` against what `fit` saw; and the transformer declares scikit-learn tags (string input, no sparse input).
 - A fitted `LLMFeatureTransformer` can be pickled together with `LocalProvider` and `OpenAIProvider` (also Azure); the client connection is dropped when pickling and created again on loading, so `cross_val_score(..., n_jobs=2)` and `joblib` work. `output_dir=None` skips writing the discovered schema, which avoids parallel workers writing one file.
+- Image, video and text discovery now emit a `UserWarning` when the provider returns fewer distinct features than the `min_features` that was asked for, and keep the result. `min_features` is a request in the prompt, so a shorter schema is not thrown away after the call has been paid for (#156).
 
 ### Changed
 
@@ -32,6 +33,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Saving a discovered schema writes through a temp file with a name of its own, so two runs that save to the same path at the same time no longer write into one `.tmp` file, and a failed save removes its temp file. The saved schema keeps the usual file permissions (#156).
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
 - `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).
 - `OpenAIProvider` removes a Markdown code fence around a JSON answer before it gives up on parsing it, and `transcribe_audio` retries a rate-limit error like the chat calls do (#159).

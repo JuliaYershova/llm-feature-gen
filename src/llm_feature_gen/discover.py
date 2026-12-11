@@ -17,6 +17,7 @@ from PIL import Image
 import numpy as np
 import os
 import json
+import uuid
 import warnings
 from datetime import datetime
 
@@ -79,15 +80,19 @@ def _looks_like_text_path(value: str) -> bool:
     )
 
 
-def _validate_discovery_result(result_list: Any) -> None:
+def _validate_discovery_result(result_list: Any, min_features: Optional[int] = None) -> None:
     """Raise ValueError unless the provider returned a usable discovery result.
 
     Called before anything is written, so a failed discovery never overwrites
-    a previously saved valid schema.
+    a previously saved valid schema. ``min_features`` is only a request made in
+    the prompt, so a result with fewer distinct features is still usable: it
+    gets a warning and is kept, instead of being thrown away after the call
+    has been paid for.
     """
     if not isinstance(result_list, list) or not result_list:
         raise ValueError("Discovery failed. Provider returned an empty or invalid response.")
 
+    feature_counts: List[int] = []
     for item in result_list:
         if not isinstance(item, dict):
             raise ValueError(
@@ -123,14 +128,32 @@ def _validate_discovery_result(result_list: Any) -> None:
         duplicates = sorted({name for name in names if names.count(name) > 1})
         if duplicates:
             raise ValueError(f"Discovery failed. Duplicate feature names: {duplicates}.")
+        feature_counts.append(len(names))
+
+    if min_features is not None and min(feature_counts) < min_features:
+        warnings.warn(
+            f"Discovery returned {min(feature_counts)} distinct features, but at least "
+            f"{min_features} were asked for. The result is kept as it is.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _save_discovery_result(result_list: Any, output_path: Path) -> None:
-    """Write the result via a temp file so a failure never damages the old file."""
+    """Write the result via a temp file so a failure never damages the old file.
+
+    The temp file has a name of its own, so two runs that save to the same path
+    at the same time do not write into one file. It is created like any other
+    file, so the saved schema keeps the usual permissions.
+    """
     payload = json.dumps(result_list, ensure_ascii=False, indent=2)
-    tmp_path = output_path.with_name(output_path.name + ".tmp")
-    tmp_path.write_text(payload, encoding="utf-8")
-    os.replace(tmp_path, output_path)
+    tmp_path = output_path.with_name(f"{output_path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp_path.write_text(payload, encoding="utf-8")
+        os.replace(tmp_path, output_path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def _nonempty_text_chunks(chunks: List[str]) -> List[str]:
@@ -236,7 +259,7 @@ def discover_features_from_images(
         )
 
     # validate before saving
-    _validate_discovery_result(result_list)
+    _validate_discovery_result(result_list, min_features=min_features)
 
     # - joint mode: result_list is like: [ { "proposed_features": [...] } ]
     # - per-image mode: result_list is list of dicts
@@ -442,7 +465,7 @@ def discover_features_from_videos(
         )
 
     # validate before saving
-    _validate_discovery_result(result_list)
+    _validate_discovery_result(result_list, min_features=min_features)
 
     # -------------------------------------------------
     # 5) save results
@@ -603,7 +626,7 @@ def discover_features_from_texts(
         )
 
     # validate before saving
-    _validate_discovery_result(result_list)
+    _validate_discovery_result(result_list, min_features=min_features)
 
     # -------------------------------------------------
     # 4) save (skipped when output_dir is None for in-memory CV workers)
