@@ -1385,3 +1385,15 @@ def test_on_error_raise_stops_at_the_first_failing_tabular_row(
             root, "birds", schema, provider=FailingOnSecond(), output_dir=tmp_path / "out",
             text_column="text", label_column="label", on_error="raise",
         )
+
+
+@pytest.mark.parametrize("modality", ["text", "tabular", "image"])
+def test_sample_schemas_in_the_repository_are_usable(modality):
+    # The tutorial reads these files, so a saved provider error must not be committed in their place.
+    path = Path(__file__).resolve().parents[2] / "outputs" / f"discovered_{modality}_features.json"
+    if not path.exists():
+        pytest.skip("sample outputs are only available in a repository checkout")
+
+    schema = gen.load_discovered_features(path)
+
+    assert gen._extract_feature_names(schema)
