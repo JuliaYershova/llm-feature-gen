@@ -23,13 +23,14 @@ Typical joint-discovery structure:
   {
     "proposed_features": [
       {
-        "feature": "spice level",
-        "type": "categorical",
-        "description": "How spicy the dish appears or is described to be"
+        "feature": "spice_level",
+        "description": "How spicy the dish appears or is described to be",
+        "possible_values": ["mild", "medium", "spicy", "not_applicable"]
       },
       {
-        "feature": "presentation style",
-        "type": "categorical"
+        "feature": "presentation_style",
+        "description": "Overall plating or visual arrangement of the dish",
+        "possible_values": ["rustic", "casual", "refined"]
       }
     ]
   }
@@ -39,7 +40,7 @@ Typical joint-discovery structure:
 Notes:
 
 - The package expects a `proposed_features` collection when loading a schema for generation.
-- Each feature entry is provider-defined. Common keys are `feature`, `name`, `type`, and `description`.
+- Each feature entry needs a non-empty `feature` name (a plain string is accepted as a name too) and typically includes a `description`. A `possible_values` list of strings (`allowed_values` is also accepted on load) limits the answers to those values; a feature without such a list accepts free text.
 - Per-item discovery writes one list entry per input item instead of a single shared schema.
 - For video discovery with `as_set=False`, the package pools frames across all input videos and writes one result per extracted frame, not one result per video.
 - Folder-based video discovery samples at most `max_videos_to_sample` videos before extraction; pass `random_seed` to make that subset reproducible.
@@ -55,7 +56,7 @@ Column layout:
 | `File` | Source file name, or `filename__row_<n>` for tabular row-level outputs |
 | `Class` | Class folder name, or row-level label override when `label_column` is provided |
 | `<feature columns>` | One column per discovered feature |
-| `raw_llm_output` | Raw JSON payload returned by the provider for traceability |
+| `raw_llm_output` | Raw JSON payload returned by the provider for traceability (`LLMFeatureTransformer.transform` returns only the feature columns) |
 
 Example:
 

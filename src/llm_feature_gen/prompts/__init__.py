@@ -42,6 +42,10 @@ class DiscoveryPromptBuilder:
     contain the {n_classes}, {class_list} and {min_features} placeholders.
     Other braces, such as a JSON output example, are kept as written, so
     they do not need to be doubled.
+    Doubled braces are turned into single ones only when the whole template
+    is a valid ``str.format`` string. A template that mixes them with other
+    single braces, such as a JSON example, is sent with the doubled braces
+    as written.
     """
 
     def __init__(
