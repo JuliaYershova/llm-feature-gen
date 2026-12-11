@@ -31,6 +31,33 @@ def make_b64_image(color: int) -> str:
     return base64.b64encode(buf.getvalue()).decode("utf-8")
 
 
+def test_discovery_prompt_builder_keeps_literal_braces_in_custom_template():
+    template = (
+        "Find {min_features} features for {n_classes} groups:\n{class_list}\n"
+        'Output: {"proposed_features": [{"feature": "name"}]}'
+    )
+
+    prompt = prompts_mod.DiscoveryPromptBuilder(
+        classes=["fraud", "legit"], min_features=4, template=template
+    ).build()
+
+    assert prompt == (
+        "Find 4 features for 2 groups:\n  - fraud\n  - legit\n"
+        'Output: {"proposed_features": [{"feature": "name"}]}'
+    )
+
+
+def test_discovery_prompt_builder_still_unescapes_doubled_braces():
+    # Bundled templates double their braces for str.format; that must keep working.
+    template = 'Find {min_features} features.\n{{"proposed_features": []}}'
+
+    prompt = prompts_mod.DiscoveryPromptBuilder(n_classes=3, template=template).build()
+
+    assert prompt == 'Find 10 features.\n{"proposed_features": []}'
+    bundled = prompts_mod.DiscoveryPromptBuilder(n_classes=2, modality="tabular").build()
+    assert "{{" not in bundled and '"proposed_features"' in bundled
+
+
 def test_prompts_load_prompt_and_missing():
     text = prompts_mod.load_prompt("image_discovery_prompt")
     assert isinstance(text, str) and text

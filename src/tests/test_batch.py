@@ -381,6 +381,7 @@ def test_generate_features_batch_show_progress_false_and_retry_warning(
 
     assert "retrying" in caplog.text
 
+
 def test_generate_features_batch_fully_cached_run_does_not_rewrite_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
