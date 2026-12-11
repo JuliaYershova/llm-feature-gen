@@ -297,6 +297,17 @@ predictions = pipe.predict(test_texts)
 
 By default, each `fit()` discovers a new feature schema, which incurs an LLM call and can vary between runs. For cross-validation or parameter search, pass a saved `discovered_features` schema to avoid repeated discovery and schema changes.
 
+`discovered_features` accepts the path to a saved schema, the parsed content of that file, or a dictionary with a `proposed_features` key:
+
+```python
+import json
+
+with open("outputs/discovered_text_features.json", encoding="utf-8") as f:
+    schema = json.load(f)  # discovery saves a list with one schema object
+
+transformer = LLMFeatureTransformer(discovered_features=schema)
+```
+
 #### Pandas indices and mixed-column outputs
 
 For pandas Series and DataFrame inputs, generated features keep the input index,
