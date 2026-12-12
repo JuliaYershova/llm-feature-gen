@@ -7,6 +7,7 @@ import os
 import json
 import time
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Union
 from dotenv import load_dotenv
 from .base_provider import BaseProvider
@@ -67,7 +68,12 @@ class LocalProvider(BaseProvider):
             max_retries: int = 5,
             temperature: float = 0.0,
             max_tokens: int = 2048,
+            max_concurrency: int = 1,
     ) -> None:
+
+        # bool is a subclass of int, but True is not a sensible request count
+        if isinstance(max_concurrency, bool) or not isinstance(max_concurrency, int) or max_concurrency < 1:
+            raise ValueError("max_concurrency must be a positive integer.")
 
         # -------------------------------------------------
         # LOCAL CONFIGURATION
@@ -109,6 +115,8 @@ class LocalProvider(BaseProvider):
         self.max_retries = max_retries
         self.temperature = temperature
         self.max_tokens = max_tokens
+        # Upper bound on simultaneous text requests; 1 keeps the sequential behaviour.
+        self.max_concurrency = max_concurrency
 
         # -------------------------------------------------
         # LOCAL WHISPER CONFIGURATION
@@ -338,8 +346,10 @@ class LocalProvider(BaseProvider):
         uses its JSON-focused default system instruction.
         ``prompt`` contains the task instructions; ``system_prompt`` overrides
         the model's role and behavioral instructions.
+
+        Each text is one request. With ``max_concurrency`` greater than 1, up to
+        that many requests run at the same time; results keep the input order.
         """
-        results: List[Dict[str, Any]] = []
         deployment = deployment_name or self.text_model
 
         # base prompt if none provided
@@ -366,13 +376,19 @@ class LocalProvider(BaseProvider):
         # We generally want JSON mode for feature extraction tasks locally
         use_json_mode = True
 
-        for txt in text_list:
+        def ask(txt: str) -> Dict[str, Any]:
             user_text = f"{base_prompt}\n\nTEXT:\n{txt}" if system_prompt is not None else txt
             user_content: List[Dict[str, Any]] = [{"type": "text", "text": user_text}]
-            out = self._chat_json(deployment, resolved_system_prompt, user_content, json_mode=use_json_mode)
-            results.append(out)
+            return self._chat_json(deployment, resolved_system_prompt, user_content, json_mode=use_json_mode)
 
-        return results
+        workers = min(self.max_concurrency, len(text_list))
+        if workers <= 1:
+            return [ask(txt) for txt in text_list]
+
+        # map() returns results in input order, so result i still belongs to text i,
+        # and the error of the first failing text (in input order) is re-raised.
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(ask, text_list))
 
     def __getstate__(self) -> Dict[str, Any]:
         state = self.__dict__.copy()

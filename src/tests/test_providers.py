@@ -883,3 +883,106 @@ def test_local_provider_passes_the_whisper_device_setting_on(
 
     assert local_mod.LocalProvider().transcribe_audio("audio.wav") == "ok"
     assert captured["settings"] == expected
+
+
+def _concurrency_probe(release_after: int):
+    """Fake _chat_json that records how many requests overlap.
+
+    The first ``release_after`` requests wait for each other at a barrier, so the
+    test fails with BrokenBarrierError when requests are sent one by one. Earlier
+    texts also finish later, so a result order taken from completion time would
+    not match the input order.
+    """
+    import threading
+    import time as time_mod
+
+    state = {"in_flight": 0, "peak": 0}
+    lock = threading.Lock()
+    barrier = threading.Barrier(release_after, timeout=5) if release_after > 1 else None
+
+    def fake_chat_json(deployment, system_prompt, user_content, json_mode=False):
+        index = int(user_content[0]["text"])
+        with lock:
+            state["in_flight"] += 1
+            state["peak"] = max(state["peak"], state["in_flight"])
+        if barrier is not None and index < release_after:
+            barrier.wait()
+        time_mod.sleep(0.01 * max(0, 10 - index))
+        with lock:
+            state["in_flight"] -= 1
+        if index == 99:
+            raise RuntimeError("request 99 failed")
+        return {"index": index}
+
+    return fake_chat_json, state
+
+
+def test_local_provider_text_features_sends_requests_concurrently_in_input_order(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: "client")
+    provider = local_mod.LocalProvider(default_text_model="txt-model", max_concurrency=3)
+    provider._chat_json, state = _concurrency_probe(release_after=3)
+
+    result = provider.text_features([str(i) for i in range(7)])
+
+    assert result == [{"index": i} for i in range(7)]
+    assert state["peak"] == 3
+
+
+def test_local_provider_text_features_is_sequential_by_default(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: "client")
+    provider = local_mod.LocalProvider(default_text_model="txt-model")
+    assert provider.max_concurrency == 1
+    provider._chat_json, state = _concurrency_probe(release_after=1)
+
+    assert provider.text_features([str(i) for i in range(4)]) == [{"index": i} for i in range(4)]
+    assert state["peak"] == 1
+
+    provider.max_concurrency = 4
+    assert provider.text_features(["5"]) == [{"index": 5}]
+    assert provider.text_features([]) == []
+
+
+def test_local_provider_text_features_concurrent_error_propagates(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: "client")
+    provider = local_mod.LocalProvider(default_text_model="txt-model", max_concurrency=2)
+    provider._chat_json, _ = _concurrency_probe(release_after=1)
+
+    with pytest.raises(RuntimeError, match="request 99 failed"):
+        provider.text_features(["1", "99", "2"])
+
+
+@pytest.mark.parametrize("bad_value", [0, -1, True, 2.5, "4"])
+def test_local_provider_rejects_invalid_max_concurrency(monkeypatch: pytest.MonkeyPatch, bad_value):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: "client")
+    with pytest.raises(ValueError, match="max_concurrency must be a positive integer"):
+        local_mod.LocalProvider(max_concurrency=bad_value)
+
+
+def test_record_usage_counts_every_call_from_many_threads(monkeypatch: pytest.MonkeyPatch):
+    import threading
+
+    # Switch threads as often as possible to expose unsynchronised += updates.
+    previous = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        provider = BaseProvider()
+        response = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=2, completion_tokens=1))
+
+        def worker():
+            for _ in range(2000):
+                provider._record_usage(response)
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        sys.setswitchinterval(previous)
+
+    assert provider.usage_summary() == {
+        "calls": 16000,
+        "prompt_tokens": 32000,
+        "completion_tokens": 16000,
+        "total_tokens": 48000,
+    }
