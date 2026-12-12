@@ -379,8 +379,20 @@ def _iter_feature_specs(discovered_features: Any) -> List[Dict[str, Any]]:
 
 
 def _enum_values(feature_spec: Dict[str, Any]) -> List[str]:
+    """Return the allowed values of a feature, which must all be strings.
+
+    A non-string value such as ``2`` or ``true`` is rejected instead of being
+    skipped: skipping it would drop a valid answer, or, when no string is
+    left, turn value checking off for the feature without a warning.
+    """
     values = feature_spec.get("allowed_values") or feature_spec.get("possible_values") or []
-    return [value for value in values if isinstance(value, str)]
+    wrong = [value for value in values if not isinstance(value, str)]
+    if wrong:
+        raise ValueError(
+            f"'possible_values' of '{feature_spec.get('feature')}' must be a list of strings, "
+            f"got {wrong!r}. Write numbers and booleans as strings, for example \"2\"."
+        )
+    return list(values)
 
 
 def _build_generation_response_schema(discovered_features: Any) -> Dict[str, Any]:

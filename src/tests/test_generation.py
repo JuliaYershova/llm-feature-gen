@@ -1444,3 +1444,25 @@ def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Pat
             use_audio=False,
             on_error="raise",
         )
+
+
+@pytest.mark.parametrize("values", [[0, 1, 2], ["none", "one", 2], [True, False]])
+def test_non_string_possible_values_are_rejected_before_any_call(values):
+    """Non-string values used to be skipped: [0, 1, 2] accepted any answer, and
+    in ["none", "one", 2] the valid answer "2" was saved as MISSING_FEATURE_VALUE."""
+    schema = {"proposed_features": [{"feature": "ring_count", "possible_values": values}]}
+    with pytest.raises(ValueError, match="must be a list of strings"):
+        gen._build_generation_response_schema(schema)
+    with pytest.raises(ValueError, match="must be a list of strings"):
+        gen._check_generation_features({"ring_count": "2"}, schema)
+
+
+def test_string_possible_values_still_limit_the_answers():
+    schema = {"proposed_features": [{"feature": "ring_count", "possible_values": ["0", "1", "2"]}]}
+    assert gen._build_generation_response_schema(schema)["properties"]["ring_count"]["enum"] == [
+        "0", "1", "2", gen.MISSING_FEATURE_VALUE,
+    ]
+    assert gen._check_generation_features({"ring_count": "2"}, schema) == ({"ring_count": "2"}, {})
+    assert gen._check_generation_features({"ring_count": "banana"}, schema) == (
+        {"ring_count": gen.MISSING_FEATURE_VALUE}, {"ring_count": "banana"},
+    )

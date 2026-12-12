@@ -40,7 +40,7 @@ Typical joint-discovery structure:
 Notes:
 
 - The package expects a `proposed_features` collection when loading a schema for generation.
-- Each feature entry needs a non-empty `feature` name (a plain string is accepted as a name too) and typically includes a `description`. A `possible_values` list of strings (`allowed_values` is also accepted on load) limits the answers to those values; a feature without such a list accepts free text.
+- Each feature entry needs a non-empty `feature` name (a plain string is accepted as a name too) and typically includes a `description`. A `possible_values` list of strings (`allowed_values` is also accepted on load) limits the answers to those values; a feature without such a list accepts free text. Write numbers and booleans in the list as strings (`["0", "1", "2"]`, not `[0, 1, 2]`); a list with other values is rejected with a `ValueError` before the provider is called.
 - Per-item discovery writes one list entry per input item instead of a single shared schema.
 - For video discovery with `as_set=False`, the package pools frames across all input videos and writes one result per extracted frame, not one result per video.
 - Folder-based video discovery samples at most `max_videos_to_sample` videos before extraction; pass `random_seed` to make that subset reproducible.
