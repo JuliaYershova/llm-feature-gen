@@ -4,8 +4,13 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import asdict, dataclass
 from typing import Any, Dict
+
+# Providers may send requests from several threads (LocalProvider max_concurrency),
+# so the read-modify-write of the counters must not interleave.
+_USAGE_LOCK = threading.Lock()
 
 
 @dataclass
@@ -55,12 +60,13 @@ class BaseProvider:
         self._usage_state = usage
 
     def _record_usage(self, response: Any) -> None:
-        self._usage.calls += 1
         usage = getattr(response, "usage", None)
-        if usage is None:
-            return
-        self._usage.prompt_tokens += getattr(usage, "prompt_tokens", 0) or 0
-        self._usage.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
+        with _USAGE_LOCK:
+            self._usage.calls += 1
+            if usage is None:
+                return
+            self._usage.prompt_tokens += getattr(usage, "prompt_tokens", 0) or 0
+            self._usage.completion_tokens += getattr(usage, "completion_tokens", 0) or 0
 
     def usage_summary(self) -> Dict[str, int]:
         """Token counts accumulated since the provider was created or reset."""

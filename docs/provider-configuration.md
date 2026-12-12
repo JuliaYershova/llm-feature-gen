@@ -67,6 +67,33 @@ LOCAL_WHISPER_MODEL_SIZE=base
 LOCAL_WHISPER_DEVICE=cpu
 ```
 
+### Concurrent text requests
+
+`LocalProvider` sends one chat request per text. By default (`max_concurrency=1`)
+the requests of a batch go out one after another, so `batch_size=8` still means
+eight sequential round trips. If your server can serve several requests at once
+(for example vLLM, or a LiteLLM proxy with `max_parallel_requests`), let the
+provider send up to `max_concurrency` of them at the same time:
+
+```python
+from llm_feature_gen import LLMFeatureTransformer
+from llm_feature_gen.providers import LocalProvider
+
+provider = LocalProvider(
+    base_url="http://localhost:4000/v1",
+    default_text_model="qwen3",
+    max_concurrency=4,   # at most 4 requests in flight
+)
+transformer = LLMFeatureTransformer(provider=provider, batch_size=8)
+features = transformer.fit_transform(texts)
+```
+
+Results keep the input order, so row `i` of the output still belongs to text `i`,
+and the cache works as before. The number of simultaneous requests is at most
+`min(max_concurrency, batch_size)`, because the provider sees one batch at a time.
+Keep `max_concurrency` at or below the server's own limit; requests rejected with
+HTTP 429 are retried with backoff, but they slow the run down.
+
 ## Passing providers explicitly
 
 You can construct a provider and pass it into any discovery or generation helper.
