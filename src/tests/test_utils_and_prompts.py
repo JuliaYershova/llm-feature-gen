@@ -7,6 +7,7 @@ import importlib
 import io
 from pathlib import Path
 from types import SimpleNamespace
+import warnings
 
 import numpy as np
 import pytest
@@ -56,6 +57,32 @@ def test_discovery_prompt_builder_still_unescapes_doubled_braces():
     assert prompt == 'Find 10 features.\n{"proposed_features": []}'
     bundled = prompts_mod.DiscoveryPromptBuilder(n_classes=2, modality="tabular").build()
     assert "{{" not in bundled and '"proposed_features"' in bundled
+
+
+def test_discovery_prompt_builder_warns_when_doubled_and_single_braces_mix():
+    # A bundled template (doubled braces) plus one JSON example of a record (#181).
+    template = (
+        prompts_mod.load_prompt("tabular_discovery_prompt")
+        + '\nEach record looks like {"age_years": 53.8, "sex": "male"}.\n'
+    )
+
+    with pytest.warns(UserWarning, match="doubled braces"):
+        prompt = prompts_mod.DiscoveryPromptBuilder(
+            classes=["0", "1"], min_features=5, template=template
+        ).build()
+
+    assert "Provide at least 5 distinct features." in prompt
+    assert '{"age_years": 53.8, "sex": "male"}' in prompt
+
+
+def test_discovery_prompt_builder_does_not_warn_for_consistent_braces():
+    plain = 'Find {min_features} features.\nOutput: {"proposed_features": [{"feature": "a"}]}'
+    doubled = 'Find {min_features} features.\n{{"proposed_features": []}}'
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for template in (plain, doubled):
+            prompts_mod.DiscoveryPromptBuilder(n_classes=2, template=template).build()
 
 
 def test_prompts_load_prompt_and_missing():

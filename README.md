@@ -363,6 +363,17 @@ Respond only with JSON like {"proposed_features": [{"feature": "...", "descripti
 transformer = LLMFeatureTransformer(provider=provider, discovery_prompt=discovery_prompt)
 ```
 
+The bundled templates double their braces for `str.format`. When you start from one of them, double the braces of anything you add as well. A single brace added to such a template makes it an invalid `str.format` string: the placeholders are still filled, but the doubled braces reach the model as written, and a `UserWarning` says so.
+
+```python
+from llm_feature_gen.prompts import load_prompt
+
+discovery_prompt = load_prompt("tabular_discovery_prompt") + (
+    '\nEach record looks like {{"age_years": 53.8, "sex": "male"}}.\n'
+)
+transformer = LLMFeatureTransformer(provider=provider, discovery_prompt=discovery_prompt)
+```
+
 ### Images
 
 ```python

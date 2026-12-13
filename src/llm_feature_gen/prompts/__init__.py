@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 from typing import Dict, Optional, Sequence
 
@@ -45,7 +46,7 @@ class DiscoveryPromptBuilder:
     Doubled braces are turned into single ones only when the whole template
     is a valid ``str.format`` string. A template that mixes them with other
     single braces, such as a JSON example, is sent with the doubled braces
-    as written.
+    as written, and a ``UserWarning`` says so.
     """
 
     def __init__(
@@ -101,6 +102,18 @@ class DiscoveryPromptBuilder:
         except (KeyError, IndexError, ValueError):
             # The template has literal braces, e.g. a JSON output example.
             # Fill only the known placeholders and keep everything else as written.
+            if "{{" in self.template:
+                # Doubled braces mean the author escaped braces for str.format, but a
+                # single brace elsewhere broke it. Valid JSON never contains "{{",
+                # so a template with only plain JSON examples gives no warning.
+                warnings.warn(
+                    "The discovery template mixes doubled braces ({{ }}) with single "
+                    "braces, so it is not a valid str.format string and the doubled "
+                    "braces are sent to the model as written. Double every literal "
+                    "brace, or write all of them single.",
+                    UserWarning,
+                    stacklevel=2,
+                )
             prompt = self.template
             for name, value in values.items():
                 prompt = prompt.replace("{" + name + "}", str(value))
