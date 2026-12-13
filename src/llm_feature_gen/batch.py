@@ -455,18 +455,30 @@ def generate_features_from_texts_cached(
     """
     root_folder = Path(root_folder)
     output_dir = Path(output_dir)
-    provider = provider or OpenAIProvider()
 
     if classes is None:
         classes = [path.name for path in root_folder.iterdir() if path.is_dir()]
 
+    class_outputs = [(name, output_dir / f"{name}_feature_values.csv") for name in classes]
+    merged_path = output_dir / merged_csv_name if merge_to_single_csv else None
+    if merged_path is not None:
+        merged_target = merged_path.resolve()
+        for class_name, class_csv in class_outputs:
+            if class_csv.resolve() == merged_target:
+                raise ValueError(
+                    f"merged_csv_name={merged_csv_name!r} would overwrite the CSV "
+                    f"for class {class_name!r}. Choose a different merged_csv_name "
+                    "or set merge_to_single_csv=False."
+                )
+
+    provider = provider or OpenAIProvider()
     discovered_features = load_discovered_features(discovered_features_path)
     cache = BatchTextCache(cache_file=cache_file or (output_dir / "feature_cache.json"))
 
     csv_paths: Dict[str, str] = {}
     all_dfs: List[pd.DataFrame] = []
 
-    for class_name in classes:
+    for class_name, class_csv in class_outputs:
         class_folder = root_folder / class_name
         if not class_folder.exists():
             raise FileNotFoundError(f"Class folder not found: {class_folder}")
@@ -475,7 +487,6 @@ def generate_features_from_texts_cached(
         texts = [file.read_text(encoding="utf-8").strip() for file in files]
         labels = [class_name] * len(texts)
 
-        class_csv = output_dir / f"{class_name}_feature_values.csv"
         df = generate_features_batch(
             texts=texts,
             labels=labels,
@@ -494,8 +505,7 @@ def generate_features_from_texts_cached(
         csv_paths[class_name] = str(class_csv)
         all_dfs.append(df)
 
-    if merge_to_single_csv and all_dfs:
-        merged_path = output_dir / merged_csv_name
+    if merged_path is not None and all_dfs:
         pd.concat(all_dfs, ignore_index=True).to_csv(merged_path, index=False)
         csv_paths["__merged__"] = str(merged_path)
 
