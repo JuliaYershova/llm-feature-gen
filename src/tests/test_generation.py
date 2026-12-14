@@ -1444,3 +1444,25 @@ def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Pat
             use_audio=False,
             on_error="raise",
         )
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        'Here are the features:\n```json\n{"odor": "foul"}\n```',
+        '```json\n{"odor": "foul"}\n```\nLet me know if you need anything else.',
+        '```json {"odor": "foul"} ```',
+        'The answer is {"odor": "foul"}.',
+        '\ufeff{"odor": "foul"}',
+    ],
+)
+def test_parse_json_from_markdown_finds_object_around_extra_text(reply):
+    assert gen.parse_json_from_markdown(reply) == {"odor": "foul"}
+
+
+@pytest.mark.parametrize("reply", ['[{"odor": "foul"}]', "Sure, ```json\n[1, 2]\n```"])
+def test_parse_json_object_from_markdown_still_rejects_non_objects(reply):
+    from llm_feature_gen.contracts import ProviderResponseError, parse_json_object_from_markdown
+
+    with pytest.raises(ProviderResponseError, match="must be an object"):
+        parse_json_object_from_markdown(reply)

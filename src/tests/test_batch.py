@@ -1020,3 +1020,31 @@ def test_generate_features_batch_accepts_and_caches_a_missing_value_answer_the_l
     assert df.attrs["replaced_values"] == {}
     assert provider.calls == 1
     assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
+
+
+def test_batch_reads_answer_wrapped_in_sentence_and_code_fence():
+    """Regression: an answer with text before the ```json block was a failed row."""
+
+    class ChattyProvider:
+        model = "fake-model"
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def text_features(self, text_list, prompt=None, response_schema=None):
+            self.calls += 1
+            return [
+                {"features": 'Here are the features:\n```json\n{"odor": "foul"}\n```'}
+                for _ in text_list
+            ]
+
+    provider = ChattyProvider()
+    schema = {"proposed_features": [{"feature": "odor", "possible_values": ["foul", "none"]}]}
+
+    df = batch_mod.generate_features_batch(
+        ["cap: convex"], ["poisonous"], schema, provider=provider, show_progress=False, on_error="raise"
+    )
+
+    assert df.loc[0, "odor"] == "foul"
+    assert df.attrs["failed_rows"] == []
+    assert provider.calls == 1

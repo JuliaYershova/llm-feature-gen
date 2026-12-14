@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Dict, List, TypedDict
 
 
@@ -24,23 +25,47 @@ class DiscoveryPayload(TypedDict):
     proposed_features: List[Dict[str, Any]]
 
 
+_FENCED_BLOCK = re.compile(r"```[\w-]*[ \t]*\n?(.*?)```", re.DOTALL)
+
+
+def _json_candidates(text: str) -> List[str]:
+    """Return the parts of a reply that may hold the JSON object, best first."""
+    candidates = [text]
+    fenced = _FENCED_BLOCK.search(text)
+    if fenced:
+        candidates.append(fenced.group(1).strip())
+    elif text.startswith("```"):
+        # An opening fence that was never closed, e.g. a cut-off reply.
+        candidates.append("\n".join(text.splitlines()[1:]).strip())
+    start, end = text.find("{"), text.rfind("}")
+    if 0 <= start < end:
+        candidates.append(text[start: end + 1])
+    return candidates
+
+
 def parse_json_object_from_markdown(text: str) -> Dict[str, Any]:
-    """Parse a JSON object that may be wrapped in a Markdown code fence."""
+    r"""Parse a JSON object that may be wrapped in a Markdown code fence.
+
+    Models often put a sentence before or after the JSON, so the object is
+    also found when the fenced block is not the whole reply, or when the
+    object is given in the text without a fence.
+
+    Example:
+        >>> parse_json_object_from_markdown('Here you go:\n```json\n{"odor": "foul"}\n```')
+        {'odor': 'foul'}
+    """
     if not text:
         raise ProviderResponseError("Empty JSON response")
 
-    candidate = text.strip()
-    if candidate.startswith("```"):
-        lines = candidate.splitlines()
-        lines = lines[1:]
-        if lines and lines[-1].strip().startswith("```"):
-            lines = lines[:-1]
-        candidate = "\n".join(lines).strip()
-
-    try:
-        parsed = json.loads(candidate)
-    except Exception as exc:
-        raise ProviderResponseError("Invalid JSON response") from exc
+    parsed: Any = None
+    for candidate in _json_candidates(text.strip().lstrip("\ufeff")):
+        try:
+            parsed = json.loads(candidate)
+        except ValueError:
+            continue
+        break
+    else:
+        raise ProviderResponseError("Invalid JSON response")
 
     if not isinstance(parsed, dict):
         raise ProviderResponseError("JSON response must be an object")
