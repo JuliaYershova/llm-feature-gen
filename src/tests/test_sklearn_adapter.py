@@ -597,3 +597,32 @@ def test_llm_feature_transformer_works_with_cross_val_score_in_parallel_workers(
     scores = cross_val_score(pipe, texts, [1, 0, 1, 0], cv=2, n_jobs=2)
 
     assert len(scores) == 2
+
+
+@pytest.mark.parametrize(
+    ("params", "message"),
+    [
+        ({"on_error": "rasie"}, "on_error must be one of"),
+        ({"batch_size": 0}, "batch_size must be at least 1"),
+    ],
+)
+def test_fit_rejects_invalid_generation_settings_before_discovery(tmp_path, params, message):
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(provider=provider, output_dir=tmp_path, min_features=2, **params)
+
+    with pytest.raises(ValueError, match=message):
+        transformer.fit(["need invoice", "cannot log in"], ["billing", "access"])
+
+    assert provider.calls == []
+    assert not (tmp_path / "discovered_text_features.json").exists()
+
+
+def test_fit_ignores_batch_size_when_use_batch_is_false(tmp_path):
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider, output_dir=tmp_path, min_features=2, use_batch=False, batch_size=0
+    )
+
+    result = transformer.fit_transform(["need invoice"])
+
+    assert result["topic"].tolist() == ["billing"]
