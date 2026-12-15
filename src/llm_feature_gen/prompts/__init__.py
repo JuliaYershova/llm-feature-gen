@@ -38,8 +38,14 @@ class DiscoveryPromptBuilder:
 
     Pass either ``classes`` (names go into the prompt) or ``n_classes``
     (classes stay anonymous). ``min_features`` defaults to max(10, 3 * n).
-    A custom ``template`` can be passed instead of a bundled one; it must
+    A custom ``template`` can be passed instead of a bundled one; it may
     contain the {n_classes}, {class_list} and {min_features} placeholders.
+    Other braces, such as a JSON output example, are kept as written, so
+    they do not need to be doubled.
+    Doubled braces are turned into single ones only when the whole template
+    is a valid ``str.format`` string. A template that mixes them with other
+    single braces, such as a JSON example, is sent with the doubled braces
+    as written.
     """
 
     def __init__(
@@ -85,8 +91,17 @@ class DiscoveryPromptBuilder:
         class_list = "\n".join(f"  - {name}" for name in names)
         min_features = self.min_features or max(10, self.n_classes * 3)
 
-        return self.template.format(
-            n_classes=self.n_classes,
-            class_list=class_list,
-            min_features=min_features,
-        )
+        values = {
+            "n_classes": self.n_classes,
+            "class_list": class_list,
+            "min_features": min_features,
+        }
+        try:
+            return self.template.format(**values)
+        except (KeyError, IndexError, ValueError):
+            # The template has literal braces, e.g. a JSON output example.
+            # Fill only the known placeholders and keep everything else as written.
+            prompt = self.template
+            for name, value in values.items():
+                prompt = prompt.replace("{" + name + "}", str(value))
+            return prompt

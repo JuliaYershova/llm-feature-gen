@@ -190,16 +190,26 @@ class LocalProvider(BaseProvider):
         backoff = 2
         for attempt in range(self.max_retries):
             try:
-                resp = self.client.chat.completions.create(
-                    model=deployment_name,
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_content},
-                    ],
-                    temperature=self.temperature,
-                    max_tokens=self.max_tokens,
-                    **kwargs,
-                )
+                while True:
+                    try:
+                        resp = self.client.chat.completions.create(
+                            model=deployment_name,
+                            messages=[
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": user_content},
+                            ],
+                            temperature=self.temperature,
+                            max_tokens=self.max_tokens,
+                            **kwargs,
+                        )
+                        break
+                    except BadRequestError as e:
+                        # Fallback if model doesn't support json_mode without consuming a retry
+                        if json_mode and "json_object" in str(e):
+                            json_mode = False
+                            kwargs.pop("response_format", None)
+                            continue
+                        raise
 
                 self._record_usage(resp)
 
@@ -228,11 +238,6 @@ class LocalProvider(BaseProvider):
                     return {"features": text}
 
             except BadRequestError as e:
-                # Fallback if model doesn't support json_mode
-                if json_mode and "json_object" in str(e):
-                    json_mode = False
-                    kwargs.pop("response_format", None)
-                    continue
                 raise e
 
             except openai.RateLimitError as e:
@@ -369,6 +374,20 @@ class LocalProvider(BaseProvider):
 
         return results
 
+    def __getstate__(self) -> Dict[str, Any]:
+        state = self.__dict__.copy()
+        state.pop("client", None)
+        state["_whisper_model"] = None
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self.client = OpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            timeout=300.0,
+        )
+
     def transcribe_audio(self, audio_path: str) -> str:
         """
         Transcribes audio file using local Faster-Whisper.
@@ -378,9 +397,11 @@ class LocalProvider(BaseProvider):
 
         # Lazy loading
         if self._whisper_model is None:
-            device = os.getenv("LOCAL_WHISPER_DEVICE", "auto")
-            device = "cuda" if device == "cuda" else "cpu"
-            compute_type = "float16" if device == "cuda" else "int8"
+            # The default is "cpu", as documented; "auto" is passed through when asked for.
+            device = os.getenv("LOCAL_WHISPER_DEVICE", "cpu").strip().lower()
+            if device not in {"auto", "cuda", "cpu"}:
+                device = "cpu"
+            compute_type = {"cuda": "float16", "auto": "default"}.get(device, "int8")
 
             try:
                 self._whisper_model = WhisperModel(

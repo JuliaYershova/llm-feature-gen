@@ -105,12 +105,13 @@ def test_discover_texts_from_file_and_directory(tmp_path: Path, monkeypatch: pyt
 def test_discover_texts_allows_custom_min_features(tmp_path: Path):
     provider = TextProvider()
 
-    discover_mod.discover_features_from_texts(
-        "raw text",
-        provider=provider,
-        min_features=3,
-        output_dir=tmp_path / "out",
-    )
+    with pytest.warns(UserWarning, match="distinct features"):
+        discover_mod.discover_features_from_texts(
+            "raw text",
+            provider=provider,
+            min_features=3,
+            output_dir=tmp_path / "out",
+        )
 
     assert "Provide at least 3 distinct features." in provider.calls[0]["prompt"]
     assert "Provide at least 10 distinct features." not in provider.calls[0]["prompt"]
@@ -300,13 +301,14 @@ def test_discover_images_single_file_and_video_edge_branches(tmp_path: Path, mon
     Image.new("RGB", (8, 8), color=(10, 20, 30)).save(img_path)
 
     image_provider = ImageProvider()
-    result = discover_mod.discover_features_from_images(
-        img_path,
-        provider=image_provider,
-        as_set=True,
-        output_dir=tmp_path / "imgout",
-        min_features=4,
-    )
+    with pytest.warns(UserWarning, match="distinct features"):
+        result = discover_mod.discover_features_from_images(
+            img_path,
+            provider=image_provider,
+            as_set=True,
+            output_dir=tmp_path / "imgout",
+            min_features=4,
+        )
     assert "proposed_features" in result
     assert len(image_provider.calls[0]["images"]) == 1
     assert "Provide at least 4 distinct features." in image_provider.calls[0]["prompt"]
@@ -355,15 +357,16 @@ def test_discover_images_single_file_and_video_edge_branches(tmp_path: Path, mon
     for name in ["bad.mp4", "good1.mp4", "good2.mp4"]:
         (video_dir / name).write_bytes(b"video")
 
-    result = discover_mod.discover_features_from_videos(
-        video_dir,
-        provider=video_provider,
-        as_set=False,
-        output_dir=tmp_path / "vidout",
-        max_videos_to_sample=2,
-        max_total_frames_payload=2,
-        min_features=6,
-    )
+    with pytest.warns(UserWarning, match="distinct features"):
+        result = discover_mod.discover_features_from_videos(
+            video_dir,
+            provider=video_provider,
+            as_set=False,
+            output_dir=tmp_path / "vidout",
+            max_videos_to_sample=2,
+            max_total_frames_payload=2,
+            min_features=6,
+        )
     assert isinstance(result, list)
     assert video_provider.calls[0]["as_set"] is False
     assert downsample_calls
@@ -674,14 +677,15 @@ def test_custom_prompt_can_use_the_same_placeholders(tmp_path: Path):
     """A caller-supplied prompt is treated as a template, so min_features and
     num_classes still apply when it uses the placeholders."""
     provider = TextProvider()
-    discover_mod.discover_features_from_texts(
-        "raw text",
-        prompt="Split {n_classes} groups:\n{class_list}\nGive {min_features} features.",
-        provider=provider,
-        num_classes=3,
-        min_features=25,
-        output_dir=tmp_path / "out",
-    )
+    with pytest.warns(UserWarning, match="distinct features"):
+        discover_mod.discover_features_from_texts(
+            "raw text",
+            prompt="Split {n_classes} groups:\n{class_list}\nGive {min_features} features.",
+            provider=provider,
+            num_classes=3,
+            min_features=25,
+            output_dir=tmp_path / "out",
+        )
     assert provider.calls[0]["prompt"] == (
         "Split 3 groups:\n  - category_1\n  - category_2\n  - category_3\nGive 25 features."
     )

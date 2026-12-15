@@ -363,12 +363,19 @@ class OpenAIProvider(BaseProvider):
                 try:
                     parsed = json.loads(text)
                 except Exception:
-                    # Not strict JSON—wrap it so callers have something consistent
-                    if response_schema is not None:
-                        raise ProviderResponseError(
-                            f"Invalid JSON response for requested schema: {text!r}"
-                        )
-                    return {"features": text}
+                    cleaned = text.strip()
+                    if cleaned.startswith("```") and cleaned.endswith("```"):
+                        lines = cleaned.splitlines()
+                        cleaned = "\n".join(lines[1:-1]).strip()
+                    try:
+                        parsed = json.loads(cleaned)
+                    except Exception:
+                        # Not strict JSON—wrap it so callers have something consistent
+                        if response_schema is not None:
+                            raise ProviderResponseError(
+                                f"Invalid JSON response for requested schema: {text!r}"
+                            )
+                        return {"features": text}
                 if response_schema == FEATURE_DISCOVERY_SCHEMA:
                     self._validate_feature_discovery_payload(parsed)
                 return parsed
@@ -529,6 +536,22 @@ class OpenAIProvider(BaseProvider):
 
         return results
 
+    def __getstate__(self) -> Dict[str, Any]:
+        state = self.__dict__.copy()
+        state.pop("client", None)
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        if self.is_azure:
+            self.client = openai.AzureOpenAI(
+                api_key=self.api_key,
+                api_version=self.api_version,
+                azure_endpoint=self.endpoint,
+            )
+        else:
+            self.client = OpenAI(api_key=self.api_key)
+
     def transcribe_audio(self, audio_path: str) -> str:
         """
         Transcribes audio file using OpenAI Whisper (Cloud).
@@ -542,17 +565,24 @@ class OpenAIProvider(BaseProvider):
                 "Missing AZURE_OPENAI_WHISPER_DEPLOYMENT for Azure audio transcription."
             )
 
-        try:
-            with open(audio_path, "rb") as audio_file:
-                transcript = self.client.audio.transcriptions.create(
-                    model=self.audio_model,
-                    file=audio_file,
-                )
+        backoff = 2
+        attempts = max(1, self.max_retries)
+        for attempt in range(attempts):  # pragma: no branch
+            try:
+                with open(audio_path, "rb") as audio_file:
+                    transcript = self.client.audio.transcriptions.create(
+                        model=self.audio_model,
+                        file=audio_file,
+                    )
 
-            return transcript.text
+                return transcript.text
 
-        except openai.RateLimitError as e:
-            raise e
+            except openai.RateLimitError as e:
+                if attempt < attempts - 1:
+                    time.sleep(backoff)
+                    backoff *= 2
+                    continue
+                raise e
 
-        except Exception as e:
-            raise RuntimeError(f"Transcription failed: {e}") from e
+            except Exception as e:
+                raise RuntimeError(f"Transcription failed: {e}") from e

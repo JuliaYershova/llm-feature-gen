@@ -810,3 +810,76 @@ def test_openai_provider_surfaces_structured_output_refusals(monkeypatch: pytest
             json_mode=True,
             response_schema={"type": "object", "properties": {}, "additionalProperties": False},
         )
+
+
+def test_local_provider_json_fallback_does_not_use_up_a_retry(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(local_mod, "BadRequestError", DummyBadRequestError)
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: object())
+    provider = local_mod.LocalProvider(max_retries=1)
+    client, create = make_chat_client(
+        [
+            DummyBadRequestError("json_object response_format not supported"),
+            '{"ok": true}',
+        ]
+    )
+    provider.client = client
+    assert provider._chat_json("m", "sys", [{"type": "text", "text": "u"}], json_mode=True) == {"ok": True}
+    assert len(create.calls) == 2
+    assert "response_format" not in create.calls[1]
+
+
+def test_openai_provider_strips_markdown_fences_and_retries_audio_rate_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(openai_mod.openai, "RateLimitError", DummyRateLimitError)
+    monkeypatch.setattr(openai_mod.time, "sleep", lambda _: None)
+    provider = make_openai_provider(monkeypatch, max_retries=2)
+    provider.client, _ = make_chat_client(['```json\n{"ok": true}\n```'])
+    assert provider._chat_json("m", "sys", [{"type": "text", "text": "u"}], json_mode=True) == {"ok": True}
+
+    audio_path = tmp_path / "sample.wav"
+    audio_path.write_bytes(b"wav")
+    attempts = {"n": 0}
+
+    def create_audio(model, file):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise DummyRateLimitError()
+        return SimpleNamespace(text="retried transcript")
+
+    provider.client = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create_audio)))
+    assert provider.transcribe_audio(str(audio_path)) == "retried transcript"
+    assert attempts["n"] == 2
+
+
+@pytest.mark.parametrize(
+    "setting, expected",
+    [
+        (None, ("cpu", "int8")),
+        ("cpu", ("cpu", "int8")),
+        ("cuda", ("cuda", "float16")),
+        ("auto", ("auto", "default")),
+        (" AUTO ", ("auto", "default")),
+        ("gpu", ("cpu", "int8")),
+    ],
+)
+def test_local_provider_passes_the_whisper_device_setting_on(
+    monkeypatch: pytest.MonkeyPatch, setting, expected
+):
+    monkeypatch.setattr(local_mod, "OpenAI", lambda **kwargs: object())
+    monkeypatch.setattr(local_mod, "HAS_LOCAL_WHISPER", True)
+    if setting is None:
+        monkeypatch.delenv("LOCAL_WHISPER_DEVICE", raising=False)
+    else:
+        monkeypatch.setenv("LOCAL_WHISPER_DEVICE", setting)
+    captured = {}
+
+    class RecordingWhisper:
+        def __init__(self, size, device=None, compute_type=None):
+            captured["settings"] = (device, compute_type)
+
+        def transcribe(self, audio_path, beam_size=5):
+            return [SimpleNamespace(text="ok")], None
+
+    monkeypatch.setattr(local_mod, "WhisperModel", RecordingWhisper, raising=False)
+
+    assert local_mod.LocalProvider().transcribe_audio("audio.wav") == "ok"
+    assert captured["settings"] == expected

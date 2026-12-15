@@ -44,5 +44,9 @@ nav:
   - API Reference:
       - Discover: api/discover.md
       - Generate: api/generate.md
+      - Batch: api/batch.md
+      - Multiclass: api/multiclass.md
+      - scikit-learn: api/sklearn.md
+      - Contracts: api/contracts.md
       - Providers: api/providers.md
       - Utils: api/utils.md

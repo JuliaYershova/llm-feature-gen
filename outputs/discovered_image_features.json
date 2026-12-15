@@ -1,5 +1,99 @@
 [
   {
-    "error": "Connection error."
+    "proposed_features": [
+      {
+        "feature": "primary_material",
+        "description": "Distinguishes between organic food items and inanimate ceramic or stone objects.",
+        "possible_values": [
+          "organic_food",
+          "ceramic",
+          "stone",
+          "metal"
+        ]
+      },
+      {
+        "feature": "state_of_matter",
+        "description": "Differentiates between items that are liquid or semi-liquid (soups) versus solid, rigid objects (vases, pots).",
+        "possible_values": [
+          "liquid",
+          "solid",
+          "semi_solid"
+        ]
+      },
+      {
+        "feature": "surface_texture",
+        "description": "Captures the visual roughness or smoothness of the object's exterior, distinguishing glazed ceramics from rough stone or metallic surfaces.",
+        "possible_values": [
+          "smooth_glossy",
+          "rough_matte",
+          "metallic_shiny",
+          "wet_shiny"
+        ]
+      },
+      {
+        "feature": "structural_form",
+        "description": "Identifies whether the object is a hollow vessel with a defined opening versus a contained mass of food.",
+        "possible_values": [
+          "hollow_vessel",
+          "contained_mass",
+          "irregular_shape"
+        ]
+      },
+      {
+        "feature": "color_palette",
+        "description": "Separates earthy, monochromatic tones (stone, unglazed ceramic) from vibrant, multi-colored food presentations.",
+        "possible_values": [
+          "earthy_monochrome",
+          "vibrant_multi",
+          "neutral_metallic"
+        ]
+      },
+      {
+        "feature": "presence_of_contents",
+        "description": "Determines if the object is empty or filled with other materials (food, liquid).",
+        "possible_values": [
+          "empty",
+          "filled",
+          "partially_filled"
+        ]
+      },
+      {
+        "feature": "decorative_pattern",
+        "description": "Identifies the presence of painted or carved designs on the surface, common in ceramics but absent in food or raw stone.",
+        "possible_values": [
+          "painted_pattern",
+          "carved_relief",
+          "plain",
+          "organic_texture"
+        ]
+      },
+      {
+        "feature": "thermal_state",
+        "description": "Infers if the object is actively being heated or steaming, a property of the food preparation context.",
+        "possible_values": [
+          "steaming_hot",
+          "room_temperature",
+          "cold"
+        ]
+      },
+      {
+        "feature": "object_function",
+        "description": "Distinguishes between items designed for holding (vessels) versus items designed for consumption (food).",
+        "possible_values": [
+          "container",
+          "edible_item",
+          "decorative_object"
+        ]
+      },
+      {
+        "feature": "edge_definition",
+        "description": "Assesses the clarity of the object's boundaries; food often has soft, irregular edges, while vessels have sharp, manufactured edges.",
+        "possible_values": [
+          "sharp_manufactured",
+          "soft_organic",
+          "blurred"
+        ]
+      }
+    ]
   }
 ]

@@ -79,7 +79,7 @@ def test_llm_feature_transformer_discovers_with_multiclass_labels(tmp_path, monk
     )
 
     assert captured["texts_or_file"] == ["refund needed", "cannot login", "invoice issue"]
-    assert captured["classes"] == ["billing", "access"]
+    assert captured["classes"] == ["access", "billing"]
     assert captured["output_dir"] == tmp_path
     assert captured["output_filename"] == "discovered_text_features.json"
     assert captured["min_features"] == 3
@@ -160,6 +160,39 @@ def test_llm_feature_transformer_forwards_openai_prompts(tmp_path):
     assert transformer.get_params()["generation_prompt"] == "custom generation task"
 
 
+def test_llm_feature_transformer_accepts_discovery_prompt_with_json_example(tmp_path):
+    # Regression: a custom discovery prompt with a JSON output example used to
+    # raise KeyError in fit(), because the template was filled with str.format.
+    json_example = '{"proposed_features": [{"feature": "...", "possible_values": ["..."]}]}'
+    provider = FakeTextProvider()
+    transformer = LLMFeatureTransformer(
+        provider=provider,
+        output_dir=tmp_path,
+        min_features=2,
+        discovery_prompt=(
+            "Propose {min_features} features for {n_classes} groups:\n{class_list}\n"
+            "Return JSON like " + json_example
+        ),
+    )
+
+    result = transformer.fit_transform(["need invoice", "cannot log in"], ["billing", "access"])
+
+    discovery_prompt = provider.calls[0]["prompt"]
+    assert discovery_prompt.startswith("Propose 2 features for 2 groups:\n  - access\n  - billing")
+    assert discovery_prompt.endswith("Return JSON like " + json_example)
+    assert result["topic"].tolist() == ["billing", "access"]
+
+
+def test_llm_feature_transformer_keeps_discovery_prompt_without_placeholders(tmp_path):
+    prompt = 'Propose features. Answer with {"proposed_features": []} filled in.'
+    provider = FakeTextProvider()
+    LLMFeatureTransformer(provider=provider, output_dir=tmp_path, discovery_prompt=prompt).fit(
+        ["need invoice"]
+    )
+
+    assert provider.calls[0]["prompt"] == prompt
+
+
 def test_llm_feature_transformer_uses_supplied_schema_and_dataframe_column():
     provider = FakeTextProvider()
     transformer = LLMFeatureTransformer(
@@ -228,6 +261,24 @@ def test_llm_feature_transformer_loads_schema_path_and_uses_default_provider(tmp
     assert provider.calls[0]["texts"] == ["need invoice"]
 
 
+def test_llm_feature_transformer_accepts_discovery_file_loaded_with_json(tmp_path):
+    # Discovery saves the schema as a list with one object; json.load returns that list.
+    schema_path = tmp_path / "discovered_text_features.json"
+    schema_path.write_text(
+        json.dumps([{"proposed_features": [{"feature": "topic"}]}]),
+        encoding="utf-8",
+    )
+    loaded = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    from_path = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=schema_path)
+    from_memory = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=loaded)
+
+    result = from_memory.fit_transform(["need invoice"])
+
+    assert result.to_dict(orient="records") == [{"topic": "billing"}]
+    assert from_memory.discovered_features_ == from_path.fit(["need invoice"]).discovered_features_
+
+
 def test_llm_feature_transformer_accepts_common_single_column_inputs():
     schema = {"proposed_features": [{"feature": "topic"}]}
 
@@ -269,10 +320,10 @@ def test_llm_feature_transformer_validates_input_shape():
     with pytest.raises(ValueError, match="1D sequence"):
         transformer.fit([["one", "two"]])
 
-    with pytest.raises(ValueError, match="not fitted"):
+    with pytest.raises(sklearn_mod.NotFittedError, match="not fitted"):
         transformer.transform(["one"])
 
-    with pytest.raises(ValueError, match="not fitted"):
+    with pytest.raises(sklearn_mod.NotFittedError, match="not fitted"):
         transformer.get_feature_names_out()
 
     with pytest.raises(ValueError, match="at least one feature name"):
@@ -409,3 +460,140 @@ def test_llm_feature_transformer_works_with_cross_val_score(tmp_path):
 
     assert len(scores) == 2
     assert sum(len(call["texts"]) for call in fake.calls) == len(texts)
+
+
+def test_llm_feature_transformer_sklearn_contracts_and_pickling(monkeypatch):
+    import pickle
+    from types import SimpleNamespace
+    from llm_feature_gen.providers import openai_provider as openai_mod
+    from llm_feature_gen.providers.local_provider import LocalProvider as CurrentLocalProvider
+    from llm_feature_gen.providers.openai_provider import OpenAIProvider as CurrentOpenAIProvider
+
+    schema = {"proposed_features": [{"feature": "topic"}]}
+    df = pd.DataFrame({"body": ["need invoice", "cannot log in"]})
+    tr = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=schema, text_column="body")
+    tr.fit(df)
+    assert list(tr.feature_names_in_) == ["body"]
+    assert list(tr.get_feature_names_out(["body"])) == ["topic"]
+
+    with pytest.raises(ValueError, match="does not match feature_names_in_"):
+        tr.get_feature_names_out(["wrong_col"])
+
+    with pytest.raises(ValueError, match="features as input"):
+        tr.transform(pd.DataFrame({"body": ["ok"], "extra": ["x"]}))
+
+    # Refitting on a 1D list clears feature_names_in_ and validates input_features length
+    tr.fit(["need invoice"])
+    assert not hasattr(tr, "feature_names_in_")
+    assert list(tr.get_feature_names_out(["x0"])) == ["topic"]
+    with pytest.raises(ValueError, match="expected 1"):
+        tr.get_feature_names_out(["x0", "x1"])
+
+    # In-memory discovery (output_dir=None) writes nothing to disk
+    in_mem = LLMFeatureTransformer(provider=FakeTextProvider(), output_dir=None, min_features=1)
+    in_mem.fit(["need invoice", "cannot log in"], y=["billing", "access"])
+    assert in_mem.feature_names_ == ["topic", "length"]
+
+    # Pickle round-trips for LocalProvider, OpenAIProvider (personal), and OpenAIProvider (Azure)
+    lp_tr = LLMFeatureTransformer(
+        provider=CurrentLocalProvider(default_text_model="any-model"),
+        discovered_features=schema,
+        output_dir=None,
+    )
+    lp_tr.fit(["hello"])
+    restored_lp = pickle.loads(pickle.dumps(lp_tr))
+    assert restored_lp.provider_.text_model == "any-model"
+    assert restored_lp.provider_.client.base_url == lp_tr.provider_.client.base_url
+    assert restored_lp.provider_.client.api_key == lp_tr.provider_.client.api_key
+
+    monkeypatch.delenv("AZURE_OPENAI_ENDPOINT", raising=False)
+    op_tr = LLMFeatureTransformer(
+        provider=CurrentOpenAIProvider(api_key="test-key", default_deployment_name="gpt-test"),
+        discovered_features=schema,
+        output_dir=None,
+    )
+    op_tr.fit(["hello"])
+    restored_op = pickle.loads(pickle.dumps(op_tr))
+    assert restored_op.provider_.default_model == "gpt-test"
+    assert restored_op.provider_.client.api_key == "test-key"
+
+    monkeypatch.setattr(openai_mod.openai, "AzureOpenAI", lambda **kwargs: SimpleNamespace(**kwargs))
+    az_tr = LLMFeatureTransformer(
+        provider=CurrentOpenAIProvider(
+            api_key="az-key",
+            api_version="2024-02-01",
+            endpoint="https://example.openai.azure.com",
+            default_deployment_name="az-deploy",
+        ),
+        discovered_features=schema,
+        output_dir=None,
+    )
+    az_tr.fit(["hello"])
+    restored_az = pickle.loads(pickle.dumps(az_tr))
+    assert restored_az.provider_.is_azure is True
+    assert restored_az.provider_.default_model == "az-deploy"
+
+
+def test_llm_feature_transformer_records_only_string_column_names():
+    schema = {"proposed_features": [{"feature": "topic"}]}
+    transformer = LLMFeatureTransformer(provider=FakeTextProvider(), discovered_features=schema)
+
+    transformer.fit(pd.DataFrame({"body": ["need invoice"]}))
+    assert list(transformer.feature_names_in_) == ["body"]
+
+    transformer.fit(pd.DataFrame({0: ["need invoice"]}))
+    assert not hasattr(transformer, "feature_names_in_")
+
+
+def test_llm_feature_transformer_classes_do_not_depend_on_row_order(monkeypatch):
+    seen = []
+
+    def fake_discover_features_multiclass(**kwargs):
+        seen.append(kwargs["classes"])
+        return {"proposed_features": [{"feature": "topic"}]}
+
+    monkeypatch.setattr(sklearn_mod, "discover_features_multiclass", fake_discover_features_multiclass)
+    texts = ["refund needed", "cannot login", "invoice issue"]
+    labels = ["billing", "access", "billing"]
+
+    LLMFeatureTransformer(provider=FakeTextProvider()).fit(texts, y=labels)
+    LLMFeatureTransformer(provider=FakeTextProvider()).fit(texts[::-1], y=labels[::-1])
+
+    assert seen == [["access", "billing"], ["access", "billing"]]
+
+
+def test_llm_feature_transformer_declares_sklearn_tags():
+    pytest.importorskip("sklearn", minversion="1.6")
+    from sklearn.utils import get_tags
+
+    tags = get_tags(LLMFeatureTransformer())
+
+    assert tags.input_tags.string is True
+    assert tags.input_tags.sparse is False
+    assert tags.requires_fit is True
+
+
+def test_llm_feature_transformer_works_with_cross_val_score_in_parallel_workers():
+    pytest.importorskip("sklearn")
+    from sklearn.dummy import DummyClassifier
+    from sklearn.model_selection import cross_val_score
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import OneHotEncoder
+
+    provider = LocalProvider(default_text_model="any-model")
+    provider.text_features = FakeTextProvider().text_features
+    pipe = make_pipeline(
+        LLMFeatureTransformer(
+            provider=provider,
+            discovered_features={"proposed_features": [{"feature": "topic"}]},
+            output_dir=None,
+            show_progress=False,
+        ),
+        OneHotEncoder(handle_unknown="ignore"),
+        DummyClassifier(),
+    )
+    texts = ["need invoice", "cannot log in", "invoice again", "locked out"]
+
+    scores = cross_val_score(pipe, texts, [1, 0, 1, 0], cv=2, n_jobs=2)
+
+    assert len(scores) == 2

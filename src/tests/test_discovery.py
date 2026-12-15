@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Licensed under the MIT License. See the LICENSE file in the repository root.
 import json
+import stat
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -9,6 +11,8 @@ import pytest
 from PIL import Image
 
 from llm_feature_gen.discover import (
+    _save_discovery_result,
+    _validate_discovery_result,
     discover_features_from_images,
     discover_features_from_videos,
     discover_features_from_texts,
@@ -433,4 +437,73 @@ def test_valid_discovery_replaces_previous_file(tmp_path: Path):
     )
 
     assert json.loads(out_file.read_text(encoding="utf-8")) == result
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_discovery_with_fewer_features_than_min_features_warns_and_keeps_the_result(tmp_path: Path):
+    result = [{"proposed_features": [{"feature": "only_one"}]}]
+
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 3 were asked for"):
+        discover_features_from_texts(
+            ["sample text"],
+            provider=_ProviderReturning(result),
+            min_features=3,
+            output_dir=tmp_path,
+        )
+
+    assert json.loads((tmp_path / "discovered_text_features.json").read_text(encoding="utf-8")) == result
+
+
+@pytest.mark.parametrize("min_features", [None, 1, 2])
+def test_discovery_with_enough_features_does_not_warn(tmp_path: Path, min_features):
+    result = [{"proposed_features": [{"feature": "a"}, {"feature": "b"}]}]
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        discover_features_from_texts(
+            ["sample text"],
+            provider=_ProviderReturning(result),
+            min_features=min_features,
+            output_dir=tmp_path,
+        )
+
+
+def test_min_features_is_checked_against_the_smallest_per_item_result():
+    results = [
+        {"proposed_features": [{"feature": "a"}, {"feature": "b"}, {"feature": "c"}]},
+        {"proposed_features": [{"feature": "a"}]},
+    ]
+
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 2 were asked for"):
+        _validate_discovery_result(results, min_features=2)
+
+
+def test_saving_a_discovery_result_does_not_touch_another_runs_temp_file(tmp_path: Path):
+    out_file = tmp_path / "discovered_text_features.json"
+    other_runs_file = tmp_path / "discovered_text_features.json.tmp"
+    other_runs_file.write_text("being written by another run", encoding="utf-8")
+    (tmp_path / "plain.json").write_text("{}", encoding="utf-8")
+
+    _save_discovery_result([{"proposed_features": [{"feature": "topic"}]}], out_file)
+
+    assert other_runs_file.read_text(encoding="utf-8") == "being written by another run"
+    assert json.loads(out_file.read_text(encoding="utf-8"))[0]["proposed_features"][0]["feature"] == "topic"
+    assert sorted(p.name for p in tmp_path.glob("*.tmp")) == [other_runs_file.name]
+    # the saved schema has the permissions of an ordinary new file, not those of a private temp file
+    assert stat.S_IMODE(out_file.stat().st_mode) == stat.S_IMODE((tmp_path / "plain.json").stat().st_mode)
+
+
+def test_a_failed_save_leaves_the_previous_file_and_no_temp_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    out_file = tmp_path / "discovered_text_features.json"
+    out_file.write_text("previous", encoding="utf-8")
+
+    def failing_replace(src, dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("llm_feature_gen.discover.os.replace", failing_replace)
+
+    with pytest.raises(OSError, match="disk full"):
+        _save_discovery_result([{"proposed_features": [{"feature": "topic"}]}], out_file)
+
+    assert out_file.read_text(encoding="utf-8") == "previous"
     assert not list(tmp_path.glob("*.tmp"))

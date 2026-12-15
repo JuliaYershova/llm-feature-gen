@@ -23,7 +23,7 @@ def discover_features_multiclass(
     texts_or_file: Union[str, Path, List[str]],
     classes: Sequence[str],
     provider: Optional[OpenAIProvider] = None,
-    output_dir: Union[str, Path] = "outputs",
+    output_dir: Optional[Union[str, Path]] = "outputs",
     output_filename: str = "discovered_text_features.json",
     as_set: bool = True,
     min_features: Optional[int] = None,
