@@ -12,6 +12,7 @@ import pandas as pd
 
 from .batch import BatchTextCache, generate_features_batch
 from .generate import (
+    ON_ERROR_POLICIES,
     _extract_feature_names,
     _normalize_discovered_features,
     load_discovered_features,
@@ -125,6 +126,11 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         return tags
 
     def fit(self, X: Any, y: Any = None) -> "LLMFeatureTransformer":
+        # Check the settings transform needs before discovery spends a provider call.
+        if self.on_error not in ON_ERROR_POLICIES:
+            raise ValueError(f"on_error must be one of {ON_ERROR_POLICIES}, got {self.on_error!r}.")
+        if self.use_batch and self.batch_size < 1:
+            raise ValueError("batch_size must be at least 1.")
         texts = self._as_text_list(X)
         self.provider_ = self.provider or OpenAIProvider()
         self.n_features_in_ = self._input_width(X)
