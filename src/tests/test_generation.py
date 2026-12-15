@@ -62,7 +62,7 @@ def test_prepare_tabular_inputs_supports_formats_and_validation(tmp_path: Path, 
     def fake_read_csv(path, sep=","):
         calls.append(sep)
         if sep == ",":
-            raise ValueError("fallback")
+            raise gen.pd.errors.ParserError("fallback")
         return pd.DataFrame({"text": ["hello", "world"], "label": ["A", "B"]})
 
     monkeypatch.setattr(gen.pd, "read_csv", fake_read_csv)
