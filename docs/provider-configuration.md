@@ -67,6 +67,22 @@ LOCAL_WHISPER_MODEL_SIZE=base
 LOCAL_WHISPER_DEVICE=cpu
 ```
 
+Example in Python:
+
+```python
+from llm_feature_gen.providers import LocalProvider
+
+provider = LocalProvider(
+    base_url="http://localhost:11434/v1",
+    api_key="ollama",
+    default_text_model="llama3",
+    temperature=0.0,
+)
+# Extracts the first valid JSON object/array even if the model wraps it in
+# markdown fences or adds brief notes around the JSON payload.
+result = provider.text_features(["Customer asked for a refund."])
+```
+
 ## Passing providers explicitly
 
 You can construct a provider and pass it into any discovery or generation helper.
