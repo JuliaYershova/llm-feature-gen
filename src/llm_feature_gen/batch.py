@@ -210,6 +210,9 @@ def generate_features_batch(
 ) -> pd.DataFrame:
     """Generate validated text features in chunks with optional caching.
 
+    Pass one label per text. For a single row, wrap both strings in lists.
+    A bare string for either argument raises ``TypeError``.
+
     ``prompt`` replaces the bundled generation task while ``system_prompt``
     controls model behavior. The discovered feature specification is appended
     to the task prompt automatically.
@@ -230,6 +233,13 @@ def generate_features_batch(
     that were replaced, by position and feature name), which tell a failed row
     from a text whose features are genuinely ``not given by LLM``.
     """
+    for name, values in (("texts", texts), ("labels", labels)):
+        if isinstance(values, str):
+            raise TypeError(
+                f"{name} must be a sequence of strings, not a single string. "
+                "For one row, wrap the string in a list."
+            )
+
     provider = provider or OpenAIProvider()
     texts = list(texts)
     labels = list(labels)

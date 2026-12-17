@@ -588,6 +588,31 @@ def test_generate_features_batch_replaces_invalid_cached_results(tmp_path: Path)
     assert cache.get("alpha", features_hash) == {"topic": "value-0", "length": "5"}
 
 
+@pytest.mark.parametrize(
+    "texts, labels, argument",
+    [
+        ("cat", ["A", "B", "C"], "texts"),
+        (["apple", "pear", "plum"], "yes", "labels"),
+    ],
+)
+def test_batch_rejects_bare_string_before_provider_call(texts, labels, argument):
+    provider = FakeBatchProvider()
+    with pytest.raises(TypeError, match=argument):
+        batch_mod.generate_features_batch(
+            texts, labels, discovered_features(), provider=provider, show_progress=False
+        )
+    assert provider.calls == []
+
+
+def test_batch_accepts_explicit_single_character_items():
+    provider = FakeBatchProvider()
+    result = batch_mod.generate_features_batch(
+        ["a", "b"], ["Y", "N"], discovered_features(), provider=provider, show_progress=False
+    )
+    assert provider.calls[0]["texts"] == ["a", "b"]
+    assert result["Class"].tolist() == ["Y", "N"]
+
+
 def test_generate_features_batch_validates_inputs_and_retries_once(tmp_path: Path):
     with pytest.raises(ValueError, match="same length"):
         batch_mod.generate_features_batch(

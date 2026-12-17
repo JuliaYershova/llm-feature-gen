@@ -416,6 +416,22 @@ Set `use_audio=False` if you only want visual frames or do not have audio transc
 
 ## Batch and Multi-Class Text Workflows
 
+When calling `generate_features_batch` directly, supply one label per text.
+A bare string in either argument raises `TypeError` to prevent it from being
+split into individual characters. Use one-element lists for a single row.
+
+```python
+from llm_feature_gen.batch import generate_features_batch
+
+row = generate_features_batch(
+    texts=["My card expired."],
+    labels=["billing"],
+    discovered_features="outputs/discovered_text_features.json",
+    provider=provider,
+)
+assert row["Class"].tolist() == ["billing"]
+```
+
 For larger text datasets, use batched generation with an on-disk cache:
 
 ```python
