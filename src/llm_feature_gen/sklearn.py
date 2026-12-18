@@ -185,7 +185,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
             )
             result = df.loc[:, self.feature_names_]
 
-        if isinstance(X, (pd.Series, pd.DataFrame)):
+        if isinstance(X, (pd.Series, pd.DataFrame)) and len(result) == len(X):
+            result = result.copy()
             result.index = X.index.copy()
         return result
 
