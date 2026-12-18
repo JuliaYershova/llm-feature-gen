@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Automatic detection and selection of discovery and generation functions for text, tabular, image and video files.
+
 - `on_error` option for `generate_features_batch` and `LLMFeatureTransformer`: `"fill"` (the default, as before) or `"raise"`, which raises the new `GenerationError` when a text gets no usable answer or an answer has a value outside the allowed list, so nothing downstream is fitted on placeholders. The results list the failed rows and the replaced values in `df.attrs["failed_rows"]` and `df.attrs["replaced_values"]`; `not given by LLM` itself is always accepted as an answer, because the prompts tell the model to give it when no listed value applies (#83, #90).
 - `assign_feature_values_from_folder`, `generate_features`, `generate_features_multiclass` and `generate_features_from_texts_cached` take the same `on_error` option for files, tabular rows and cached text batches: `"fill"` (the default, as before) saves `not given by LLM` for a value outside a feature's allowed list and now logs a warning to the `llm_feature_gen.generate` logger that names the file or row and the replaced values; `"raise"` raises `GenerationError` at the first such value and at the first file or row that fails, and the CSV then holds only the rows written before the error (#90).
 - Newsgroup snapshot builder `examples/tools/build_newsgroups_snapshot.py`, which leaves out posts that contain email addresses or telephone numbers and keeps repeated posts once.
