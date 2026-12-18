@@ -251,6 +251,23 @@ Discovery helpers write JSON schemas to `outputs/` by default:
 
 Generation helpers read the matching schema by default and write one CSV per class. Set `merge_to_single_csv=True` to also create `outputs/all_feature_values.csv`.
 
+### Automatic input detection
+
+The automatic helpers recognize the file type and call the matching discovery and generation functions.
+
+```python
+from llm_feature_gen import auto_discover_features, auto_generate_features, detect_input_type
+
+print(detect_input_type("train.csv"))
+auto_discover_features("train.csv", text_column="text")
+auto_generate_features("test", "outputs/discovered_tabular_features.json")
+```
+
+Keep one input type per directory. Generation expects one subdirectory per class.
+For tabular data, set `text_column` when the selected column has a different name.
+Video uses five frames and no audio by default. Discovery samples at most eight
+images or five videos by default. The limits and seed can be changed.
+
 ### Text
 
 ```python

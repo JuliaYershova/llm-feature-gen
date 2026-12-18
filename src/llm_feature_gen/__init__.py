@@ -32,6 +32,7 @@ from .multiclass import (
 )
 from .providers import LocalProvider, OpenAIProvider
 from .sklearn import LLMFeatureTransformer
+from .auto import auto_discover_features, auto_generate_features, detect_input_type
 
 try:
     __version__ = version("llm-feature-gen")
@@ -45,8 +46,11 @@ __all__ = [
     "OpenAIProvider",
     "__version__",
     "assign_feature_values_from_folder",
+    "auto_discover_features",
+    "auto_generate_features",
     "BatchTextCache",
     "GenerationError",
+    "detect_input_type",
     "discover_features_from_images",
     "discover_features_multiclass",
     "discover_features_multiclass_images",
