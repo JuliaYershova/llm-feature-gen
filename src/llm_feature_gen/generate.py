@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union, Tuple
 
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 
 from .providers.openai_provider import OpenAIProvider
@@ -213,7 +213,8 @@ def _prepare_video_inputs(
 
 def _prepare_image_inputs(file_path: Path) -> Tuple[List[str], Optional[str]]:
     """Convert a single image file into a one-item base64 payload."""
-    img = Image.open(file_path).convert("RGB")
+    # Apply the EXIF orientation tag so phone photos are sent upright.
+    img = ImageOps.exif_transpose(Image.open(file_path)).convert("RGB")
     b64_list = [image_to_base64(np.array(img))]
     return b64_list, None
 
