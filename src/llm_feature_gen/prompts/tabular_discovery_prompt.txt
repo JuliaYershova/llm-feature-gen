@@ -29,14 +29,16 @@ Your task is to:
      Make sure the feature set also separates the closest pairs, not only the
      obvious groupings.
   6. Express each feature as a short snake_case attribute name.
-  7. For each feature, provide a brief explanation of why it could be discriminative
-     across the {n_classes} hidden groups.
-  8. For each feature, provide 3-6 possible values: short snake_case strings
-     without filler words, mutually exclusive, together covering the realistic
-     range. If a feature cannot apply to some of the categories, include an
-     explicit value for that case (for example not_applicable) in the list.
-     These exact values will later be used to label new records, so choose
-     values you can apply consistently.
+  7. In each feature's description, name the source fields and give an
+     assignment rule for every value. For numeric ranges, state which side
+     includes the boundary. For combinations, specify how to classify a
+     valid combination that was absent from the examples.
+  8. Give 3-6 short snake_case values that are mutually exclusive and cover
+     realistic records. Assign every valid record to exactly one value.
+     Use an explicit 'other' rule when valid combinations are grouped together.
+     Reserve 'unknown' for missing inputs and 'not_applicable' for cases in
+     which the feature genuinely does not apply. Check that unseen combinations
+     and boundary values fit a rule before returning the schema.
   9. Provide at least {min_features} distinct features.
   10. Respond only with valid JSON. Do not wrap it in markdown code fences and do not include any explanation outside the JSON.
 
@@ -45,7 +47,7 @@ Output format:
   "proposed_features": [
     {{
       "feature": "feature_name_1",
-      "description": "why it separates the {n_classes} groups",
+      "description": "source fields and an explicit assignment rule for each value",
       "possible_values": ["value1", "value2", "value3"]
     }}
   ]
