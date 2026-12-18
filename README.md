@@ -440,7 +440,24 @@ transformer = LLMFeatureTransformer(
 )
 features = transformer.fit_transform(texts)
 ```
+### Resuming after partial batch failures
 
+`BatchTextCache` persists responses from completed batches even if a later batch fails under `on_error="fill"`:
+
+```python
+from llm_feature_gen.batch import BatchTextCache, generate_features_batch
+
+cache = BatchTextCache("outputs/feature_cache.json")
+df = generate_features_batch(
+    texts=texts,
+    labels=labels,
+    discovered_features=schema,
+    provider=provider,
+    batch_size=8,
+    cache=cache,
+    on_error="fill",
+)
+```
 For three or more classes, use the multi-class helpers:
 
 ```python
