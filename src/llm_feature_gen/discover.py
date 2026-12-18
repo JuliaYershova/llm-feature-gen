@@ -13,7 +13,7 @@ from __future__ import annotations
 import random
 from typing import List, Dict, Any, Optional, Union
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 import os
 import json
@@ -232,7 +232,8 @@ def discover_features_from_images(
     b64_list: List[str] = []
     for path in image_paths:
         try:
-            img = Image.open(path).convert("RGB")
+            # Apply the EXIF orientation tag so phone photos are sent upright.
+            img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
             b64_list.append(image_to_base64(np.array(img)))
         except Exception as e:
             print(f"Could not load {path}: {e}")
