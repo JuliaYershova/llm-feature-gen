@@ -62,7 +62,9 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     ``on_error`` decides what happens when a text gets no usable answer, or an
     answer has a value outside a feature's allowed list. ``"fill"`` (the default)
     puts ``not given by LLM`` in those cells and records the positions in
-    ``transform(...).attrs["failed_rows"]`` and ``["replaced_values"]``. ``"raise"``
+    ``transform(...).attrs["failed_rows"]`` and ``["replaced_values"]``. The same
+    rows are given by the labels of the returned index in ``["failed_index"]`` and
+    ``["replaced_index"]``; use these with ``.loc`` or ``drop``. ``"raise"``
     raises :class:`llm_feature_gen.GenerationError` so that nothing downstream
     is fitted on placeholders.
 
@@ -187,6 +189,13 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
 
         if isinstance(X, (pd.Series, pd.DataFrame)):
             result.index = X.index.copy()
+        # failed_rows and replaced_values hold positions. Give the same rows by
+        # the labels of the returned index, so they can be used with .loc.
+        labels = result.index
+        result.attrs["failed_index"] = [labels[pos] for pos in result.attrs["failed_rows"]]
+        result.attrs["replaced_index"] = {
+            labels[pos]: values for pos, values in result.attrs["replaced_values"].items()
+        }
         return result
 
     def _transform_one_by_one(self, texts: list[str]) -> pd.DataFrame:
