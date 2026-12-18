@@ -57,6 +57,19 @@ result = discover_features_from_images(
 )
 ```
 
+Photos from a phone are often stored sideways, with an EXIF orientation tag that
+tells image viewers how to turn them. Image discovery and generation apply this
+tag before a picture is sent, so the model sees the photo upright, the same way
+an image viewer shows it. To check how a photo will be sent:
+
+```python
+from PIL import Image, ImageOps
+
+photo = Image.open("discover_images/photo.jpg")
+print(photo.size)                          # as stored, e.g. (4032, 3024)
+print(ImageOps.exif_transpose(photo).size) # as sent to the model, e.g. (3024, 4032)
+```
+
 For tabular datasets, pass the text-bearing column during both discovery and generation:
 
 ```python
