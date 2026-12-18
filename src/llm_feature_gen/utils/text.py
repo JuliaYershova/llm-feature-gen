@@ -19,7 +19,7 @@ def extract_text_from_file(path: Path) -> List[str]:
     suffix = path.suffix.lower()
 
     if suffix == ".txt" or suffix == ".md":
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             return [f.read()]
 
     if suffix == ".pdf":

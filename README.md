@@ -264,6 +264,23 @@ generate_features_from_texts(
 )
 ```
 
+#### Reading plain text and Markdown with a UTF-8 signature
+
+A UTF-8 byte order mark (BOM) at the start of a `.txt` or `.md` file is
+treated as an encoding signature. The same text saved with or without a
+signature produces the same chunk. Interior U+FEFF characters are preserved.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from llm_feature_gen.utils.text import extract_text_from_file
+
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "notes.md"
+    path.write_text("# Přehled", encoding="utf-8-sig")
+    assert extract_text_from_file(path) == ["# Přehled"]
+```
+
 ### scikit-learn Transformer
 
 Install the optional extra when you want to use generated features inside an sklearn pipeline:
