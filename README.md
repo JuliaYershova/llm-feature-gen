@@ -351,6 +351,39 @@ features["target"] = pd.Series([1, 0], index=X.index)
 assert features["target"].tolist() == [1, 0]
 ```
 
+#### Finding failed rows by index label
+
+With the default `on_error="fill"`, a row without a usable answer, or with a value
+outside the allowed list, keeps `not given by LLM`. `attrs["failed_rows"]` and
+`attrs["replaced_values"]` give these rows by position, for `.iloc`. Because the
+result keeps the input index, the same rows are also given by label in
+`attrs["failed_index"]` and `attrs["replaced_index"]`, for `.loc` and `drop`.
+After `train_test_split` the index labels are integers that are not positions, so
+using the positions with `.loc` would pick other rows. Offline example:
+
+```python
+import pandas as pd
+from llm_feature_gen import LLMFeatureTransformer
+
+class OfflineProvider:
+    def text_features(self, texts, **kwargs):
+        return [{"features": {"f": text}} for text in texts]
+
+schema = {"proposed_features": [{
+    "feature": "f", "description": "Echo the text.", "possible_values": ["a", "b"],
+}]}
+X = pd.Series(["oops", "a", "b"], index=[2, 0, 1])  # as after train_test_split
+
+features = LLMFeatureTransformer(
+    provider=OfflineProvider(), discovered_features=schema, show_progress=False,
+    output_dir=None,
+).fit_transform(X)
+assert features.attrs["replaced_values"] == {0: {"f": "oops"}}  # position
+assert features.attrs["replaced_index"] == {2: {"f": "oops"}}   # index label
+usable = features.drop(index=features.attrs["failed_index"] + list(features.attrs["replaced_index"]))
+assert usable.index.tolist() == [0, 1]
+```
+
 #### Custom discovery prompt
 
 A custom `discovery_prompt` may use the `{n_classes}`, `{class_list}` and `{min_features}` placeholders. Other braces are kept as written, so an output example can be pasted as plain JSON:

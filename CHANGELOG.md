@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `LLMFeatureTransformer.transform` also reports failed rows and rows with replaced values by the labels of the returned index, in `attrs["failed_index"]` and `attrs["replaced_index"]`. Since the result keeps the pandas index (#82), the positions in `attrs["failed_rows"]` and `attrs["replaced_values"]` picked other rows when used with `.loc`, for example after `train_test_split`, without any error. The positional keys are unchanged.
 - Saving a discovered schema writes through a temp file with a name of its own, so two runs that save to the same path at the same time no longer write into one `.tmp` file, and a failed save removes its temp file. The saved schema keeps the usual file permissions (#156).
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
 - `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).
