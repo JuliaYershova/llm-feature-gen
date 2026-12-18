@@ -115,8 +115,11 @@ def test_each_modality_gets_its_own_template():
     # shared rules every template must keep
     for prompt in (text, image, video, tabular):
         assert "capture a different property" in prompt
-        assert "apply consistently" in prompt
         assert "  - B" in prompt
+    for prompt in (text, image, video):
+        assert "apply consistently" in prompt
+    # U tabulek vyžadujeme právě jednu hodnotu pro každý platný záznam.
+    assert "Assign every valid record to exactly one value." in tabular
 
 
 # ── prompt template files ────────────────────────────────────────────────
@@ -128,7 +131,6 @@ SHARED_TEMPLATE_SENTENCES = [
     "Do not use the category names",
     "Each feature must capture a different property",
     "Express each feature as a short snake_case attribute name.",
-    "provide 3-6 possible values",
     "Provide at least {min_features} distinct features.",
     "Respond only with valid JSON.",
     '"proposed_features"',
@@ -142,6 +144,10 @@ def test_templates_share_required_sentences(modality):
         assert sentence in template, (
             f"{modality}_discovery_prompt.txt is missing: {sentence!r}"
         )
+    if modality == "tabular":
+        assert "Give 3-6 short snake_case values" in template
+    else:
+        assert "provide 3-6 possible values" in template
 
 
 @pytest.mark.parametrize("modality", sorted(discovery_templates))
