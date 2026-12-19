@@ -219,3 +219,10 @@ def test_video_utils_extract_key_frames_and_audio(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(video_mod.ffmpeg, "input", lambda path: (_ for _ in ()).throw(RuntimeError("boom")))
     assert video_mod.extract_audio_track("video.mp4") is None
+
+
+def test_discovery_prompt_builder_rejects_duplicate_classes():
+    with pytest.raises(ValueError, match="Class names must be unique"):
+        prompts_mod.DiscoveryPromptBuilder(
+            classes=["walk", "run", "walk"]
+        )

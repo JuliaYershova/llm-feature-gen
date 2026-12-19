@@ -72,3 +72,22 @@ generate_features_from_tabular(
     label_column="label",
 )
 ```
+
+## Unique class names in discovery prompts
+
+When constructing a custom discovery prompt, provide
+a unique name for each class.
+
+```python
+from llm_feature_gen.prompts import DiscoveryPromptBuilder
+
+builder = DiscoveryPromptBuilder(
+    classes=["walk", "run"],
+    template="Classes: {n_classes}\n{class_list}",
+)
+print(builder.build())
+```
+
+Passing duplicate class names, such as
+`["walk", "run", "walk"]`, raises a `ValueError`
+with the message `Class names must be unique.`
