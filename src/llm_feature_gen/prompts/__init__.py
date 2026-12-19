@@ -60,6 +60,8 @@ class DiscoveryPromptBuilder:
             classes = list(classes)
             if len(classes) < 2:
                 raise ValueError("At least 2 classes are required.")
+            if len(set(classes)) != len(classes):
+                raise ValueError("Class names must be unique.")
             if n_classes is not None and n_classes != len(classes):
                 raise ValueError(
                     f"n_classes={n_classes} does not match len(classes)={len(classes)}."
