@@ -1444,3 +1444,34 @@ def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Pat
             use_audio=False,
             on_error="raise",
         )
+
+
+@pytest.mark.parametrize(
+    "invalid_name",
+    [
+        123,
+        True,
+        ["invalid_name"],
+        {"name": "age_gap"},
+        None,
+        False,
+        0,
+        [],
+        {},
+    ],
+)
+def test_load_discovered_features_rejects_non_string_names(
+    tmp_path, invalid_name
+):
+    schema = {
+        "proposed_features": [
+            {"feature": "valid_feature"},
+            {"feature": invalid_name},
+        ]
+    }
+
+    path = tmp_path / "invalid_schema.json"
+    path.write_text(json.dumps(schema), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="feature.*string"):
+        gen.load_discovered_features(path)

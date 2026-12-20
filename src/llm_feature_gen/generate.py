@@ -255,6 +255,14 @@ def _validate_discovered_schema(data: Any) -> None:
             f"'proposed_features' must be a list, got {type(proposed).__name__}."
         )
 
+    for entry in proposed:
+        if isinstance(entry, dict) and "feature" in entry:
+            if not isinstance(entry["feature"], str):
+                raise ValueError(
+                    "Discovery artifact feature name must be a string, "
+                    f"got {type(entry['feature']).__name__}."
+                )
+
     valid = [
         f for f in proposed
         if (isinstance(f, dict) and f.get("feature"))
