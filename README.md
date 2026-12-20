@@ -504,3 +504,13 @@ Useful project links:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Scoping `BatchTextCache` by prompt and model
+
+```python
+from llm_feature_gen import BatchTextCache
+
+cache = BatchTextCache("outputs/cache.json")
+cache.set("sample text", schema_hash, response, prompt=my_prompt, model="qwen3-vl:32b-instruct")
+cached = cache.get("sample text", schema_hash, prompt=my_prompt, model="qwen3-vl:32b-instruct")
+```
