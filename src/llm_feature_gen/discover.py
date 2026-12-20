@@ -217,8 +217,8 @@ def discover_features_from_images(
         if folder_path.is_dir():
             image_paths = [
                 str(p)
-                for p in folder_path.glob("*")
-                if p.suffix.lower() in [".jpg", ".jpeg", ".png"]
+                for p in sorted(folder_path.rglob("*"))
+                if p.is_file() and p.suffix.lower() in [".jpg", ".jpeg", ".png"]
             ]
         else:
             image_paths = [str(folder_path)]
@@ -370,8 +370,8 @@ def discover_features_from_videos(
 
             video_paths = sorted(
                 [
-                    p for p in path_obj.iterdir()
-                    if p.suffix.lower() in valid_exts
+                    p for p in path_obj.rglob("*")
+                    if p.is_file() and p.suffix.lower() in valid_exts
                 ]
             )
 
@@ -731,7 +731,7 @@ def discover_features_from_tabular(
     if path.is_file():
         dfs.append(load_file(path))
     elif path.is_dir():
-        for f in sorted(path.iterdir()):
+        for f in sorted(path.rglob("*")):
             if f.is_file():
                 try:
                     dfs.append(load_file(f))
