@@ -72,3 +72,17 @@ generate_features_from_tabular(
     label_column="label",
 )
 ```
+
+To start from a bundled prompt and change it, load it with `load_prompt` and pass the
+edited text to the transformer. The `.txt` extension is optional, and an unknown name
+raises `FileNotFoundError` that lists the available prompts:
+
+```python
+from llm_feature_gen import LLMFeatureTransformer
+from llm_feature_gen.prompts import load_prompt
+
+prompt = load_prompt("tabular_generation_prompt")  # same as "tabular_generation_prompt.txt"
+prompt += "\nUse only the fields in the record, not outside knowledge."
+transformer = LLMFeatureTransformer(generation_prompt=prompt)
+```
+
