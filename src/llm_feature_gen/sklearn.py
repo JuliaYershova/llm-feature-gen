@@ -12,6 +12,7 @@ import pandas as pd
 
 from .batch import BatchTextCache, generate_features_batch
 from .generate import (
+    _build_generation_response_schema,
     _extract_feature_names,
     _normalize_discovered_features,
     load_discovered_features,
@@ -153,6 +154,8 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         self.feature_names_ = list(dict.fromkeys(_extract_feature_names(self.discovered_features_)))
         if not self.feature_names_:
             raise ValueError("discovered_features must include at least one feature name")
+        # Check the allowed-value lists now, so a bad schema fails before any text is sent.
+        _build_generation_response_schema(self.discovered_features_)
         return self
 
     def transform(self, X: Any) -> pd.DataFrame:
