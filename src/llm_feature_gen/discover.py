@@ -714,9 +714,9 @@ def discover_features_from_tabular(
         suffix = file_path.suffix.lower()
         if suffix == ".csv":
             try:
-                return pd.read_csv(file_path)
+                return pd.read_csv(file_path, dtype={text_column: str})
             except:
-                return pd.read_csv(file_path, sep=";")
+                return pd.read_csv(file_path, sep=";", dtype={text_column: str})
         elif suffix in [".xlsx", ".xls"]:
             return pd.read_excel(file_path)
         elif suffix == ".parquet":

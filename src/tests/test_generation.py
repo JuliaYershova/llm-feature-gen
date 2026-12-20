@@ -59,10 +59,11 @@ def test_prepare_tabular_inputs_supports_formats_and_validation(tmp_path: Path, 
 
     calls = []
 
-    def fake_read_csv(path, sep=","):
+    def fake_read_csv(path, sep=",", **kwargs):
         calls.append(sep)
         if sep == ",":
             raise ValueError("fallback")
+        assert kwargs["dtype"] == {"text": str}
         return pd.DataFrame({"text": ["hello", "world"], "label": ["A", "B"]})
 
     monkeypatch.setattr(gen.pd, "read_csv", fake_read_csv)
@@ -87,6 +88,15 @@ def test_prepare_tabular_inputs_supports_formats_and_validation(tmp_path: Path, 
     monkeypatch.setattr(gen.pd, "read_json", lambda path: pd.DataFrame({"other": ["z"]}))
     with pytest.raises(ValueError):
         gen._prepare_tabular_inputs(json_path, "text")
+
+
+def test_prepare_tabular_inputs_preserves_leading_zero_csv_text(tmp_path: Path):
+    csv_path = tmp_path / "identifiers.csv"
+    csv_path.write_text('text,label\n"00123",A\n"123",B\n"00042",C\n', encoding="utf-8")
+
+    rows = gen._prepare_tabular_inputs(csv_path, "text", "label")
+
+    assert [row["text"] for row in rows] == ["00123", "123", "00042"]
 
 
 def test_prepare_text_inputs_delegates_to_text_utils(monkeypatch: pytest.MonkeyPatch):
