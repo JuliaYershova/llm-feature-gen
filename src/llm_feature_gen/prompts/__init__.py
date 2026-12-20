@@ -11,11 +11,20 @@ _PROMPT_DIR = Path(__file__).parent
 
 
 def load_prompt(name: str) -> str:
-    """Load a prompt by filename without extension, e.g. load_prompt("text_generation_prompt")."""
-    path = _PROMPT_DIR / f"{name}.txt"
-    if not path.exists():
-        raise FileNotFoundError(f"Prompt '{name}' not found in {path.parent}")
-    return path.read_text(encoding="utf-8")
+    """Load a bundled prompt by name, e.g. load_prompt("text_generation_prompt").
+
+    The ``.txt`` extension may be included or left out. Only the prompts that
+    ship with the package can be loaded, so a name with a path in it, such as
+    ``"../my_prompt"``, is refused. An unknown name raises ``FileNotFoundError``
+    that lists the available names.
+    """
+    stem = name[: -len(".txt")] if name.endswith(".txt") else name
+    available = sorted(path.stem for path in _PROMPT_DIR.glob("*.txt"))
+    if stem not in available:
+        raise FileNotFoundError(
+            f"Prompt {name!r} not found. Available prompts: {', '.join(available)}"
+        )
+    return (_PROMPT_DIR / f"{stem}.txt").read_text(encoding="utf-8")
 
 
 text_generation_prompt = load_prompt("text_generation_prompt")

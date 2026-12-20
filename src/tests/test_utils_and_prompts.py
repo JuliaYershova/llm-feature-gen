@@ -66,6 +66,29 @@ def test_prompts_load_prompt_and_missing():
         prompts_mod.load_prompt("missing_prompt")
 
 
+def test_load_prompt_accepts_txt_extension():
+    # The file is called tabular_generation_prompt.txt, so its file name must load it.
+    with_extension = prompts_mod.load_prompt("tabular_generation_prompt.txt")
+    assert with_extension == prompts_mod.load_prompt("tabular_generation_prompt")
+
+
+def test_load_prompt_error_lists_available_prompts():
+    with pytest.raises(FileNotFoundError) as excinfo:
+        prompts_mod.load_prompt("tabular_generation")
+    message = str(excinfo.value)
+    assert "Available prompts:" in message
+    assert "tabular_generation_prompt" in message
+    assert "text_discovery_prompt" in message
+
+
+def test_load_prompt_refuses_paths():
+    # Both names reach an existing prompt file, but through a path, not a bundled name.
+    absolute = str(prompts_mod._PROMPT_DIR / "tabular_generation_prompt")
+    for name in ["../prompts/tabular_generation_prompt", absolute]:
+        with pytest.raises(FileNotFoundError):
+            prompts_mod.load_prompt(name)
+
+
 def test_text_utils_support_formats(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     txt = tmp_path / "a.txt"
     txt.write_text("hello", encoding="utf-8")
