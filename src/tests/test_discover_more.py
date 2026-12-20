@@ -532,10 +532,11 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     calls = []
 
-    def fake_read_csv(path, sep=","):
+    def fake_read_csv(path, sep=",", **kwargs):
         calls.append(("csv", sep))
         if sep == ",":
             raise ValueError("fallback")
+        assert kwargs["dtype"] == {"text": str}
         return pd.DataFrame({"text": ["c1", "c2"]})
 
     monkeypatch.setattr(pd, "read_csv", fake_read_csv)
@@ -577,7 +578,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     subdir = folder / "subdir"
     subdir.mkdir()
-    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",": pd.DataFrame({"text": ["kept"]}))
+    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",", **kwargs: pd.DataFrame({"text": ["kept"]}))
     result = discover_mod.discover_features_from_tabular(
         file_or_folder=folder,
         text_column="text",
@@ -591,7 +592,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     single = tmp_path / "single.csv"
     single.write_text("placeholder", encoding="utf-8")
-    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",": pd.DataFrame({"other": ["x"]}))
+    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",", **kwargs: pd.DataFrame({"other": ["x"]}))
     with pytest.raises(ValueError):
         discover_mod.discover_features_from_tabular(single, text_column="text", provider=TextProvider())
 
@@ -620,6 +621,30 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
     monkeypatch.setattr(discover_mod, "Path", FakePath)
     with pytest.raises(ValueError):
         discover_mod.discover_features_from_tabular("odd", text_column="text", provider=TextProvider())
+
+
+def test_discover_tabular_preserves_leading_zero_csv_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    csv_path = tmp_path / "identifiers.csv"
+    csv_path.write_text('text\n"00123"\n"123"\n"00042"\n', encoding="utf-8")
+    captured = {}
+
+    def fake_discover_texts(texts_or_file, **kwargs):
+        captured["texts"] = texts_or_file
+        return {"ok": True}
+
+    monkeypatch.setattr(discover_mod, "discover_features_from_texts", fake_discover_texts)
+
+    result = discover_mod.discover_features_from_tabular(
+        csv_path,
+        text_column="text",
+        provider=TextProvider(),
+        output_dir=tmp_path / "out",
+    )
+
+    assert result == {"ok": True}
+    assert captured["texts"] == ["00123", "123", "00042"]
 
 
 def test_discover_functions_pass_custom_prompt_through_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

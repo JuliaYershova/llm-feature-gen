@@ -120,9 +120,9 @@ def _prepare_tabular_inputs(
 
     if suffix == ".csv":
         try:
-            df = pd.read_csv(file_path)
+            df = pd.read_csv(file_path, dtype={text_column: str})
         except Exception:
-            df = pd.read_csv(file_path, sep=";")
+            df = pd.read_csv(file_path, sep=";", dtype={text_column: str})
 
     elif suffix in [".xlsx", ".xls"]:
         df = pd.read_excel(file_path)

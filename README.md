@@ -394,6 +394,18 @@ generate_features_from_tabular(
 )
 ```
 
+CSV text columns are read as strings, so identifier-like values keep their original
+formatting. For example, if `identifiers.csv` contains:
+
+```csv
+text
+00123
+00042
+```
+
+both tabular discovery and generation send `00123` and `00042` to the provider,
+not `123` and `42`.
+
 ### Video
 
 ```python
