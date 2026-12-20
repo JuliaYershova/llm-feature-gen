@@ -597,3 +597,17 @@ def test_llm_feature_transformer_works_with_cross_val_score_in_parallel_workers(
     scores = cross_val_score(pipe, texts, [1, 0, 1, 0], cv=2, n_jobs=2)
 
     assert len(scores) == 2
+
+
+def test_transformer_fit_rejects_allowed_values_that_are_not_strings(tmp_path):
+    provider = FakeTextProvider()
+    schema_path = tmp_path / "schema.json"
+    schema_path.write_text(
+        json.dumps({"proposed_features": [{"feature": "severity", "possible_values": [1, 2, 3]}]}),
+        encoding="utf-8",
+    )
+
+    for schema in (json.loads(schema_path.read_text(encoding="utf-8")), schema_path):
+        transformer = LLMFeatureTransformer(provider=provider, discovered_features=schema, output_dir=None)
+        with pytest.raises(ValueError, match="must be a list of strings"):
+            transformer.fit(["armed clash near Gao"])
