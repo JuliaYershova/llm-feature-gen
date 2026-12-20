@@ -1444,3 +1444,25 @@ def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Pat
             use_audio=False,
             on_error="raise",
         )
+
+
+def test_check_generation_features_accepts_json_numbers_and_booleans_for_listed_values():
+    spec = {"proposed_features": [
+        {"feature": "household_size", "possible_values": ["1", "2", "3+"]},
+        {"feature": "has_partner", "possible_values": ["true", "false"]},
+        {"feature": "monthly_ratio", "possible_values": ["0.5", "1.0"]},
+    ]}
+
+    features, replaced = gen._check_generation_features(
+        {"household_size": 2, "has_partner": True, "monthly_ratio": 1.0}, spec
+    )
+    assert features == {"household_size": "2", "has_partner": "true", "monthly_ratio": "1.0"}
+    assert replaced == {}
+
+    # a number that is not on the list, or one for a feature without a list, is still refused
+    for answer in ({"household_size": 4, "has_partner": "true", "monthly_ratio": "0.5"},
+                   {"household_size": "1", "has_partner": 1, "monthly_ratio": "0.5"}):
+        with pytest.raises(ValueError, match="must be a string"):
+            gen._check_generation_features(answer, spec)
+    with pytest.raises(ValueError, match="must be a string"):
+        gen._check_generation_features({"summary": 1}, {"proposed_features": [{"feature": "summary"}]})

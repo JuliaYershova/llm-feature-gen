@@ -408,7 +408,10 @@ def _check_generation_features(
 ) -> Tuple[Dict[str, Any], Dict[str, str]]:
     """Check one answer against the schema and report what it had to change.
 
-    Missing or extra keys and non-string values raise ``ValueError``. A value
+    Missing or extra keys and non-string values raise ``ValueError``. The one
+    exception is a JSON number or boolean whose JSON text is on the feature's
+    allowed list: models often answer ``1`` or ``true`` for the allowed values
+    ``"1"`` and ``"true"``, so such an answer is taken as that string. A value
     outside a feature's allowed list is replaced by ``MISSING_FEATURE_VALUE``, and
     the replaced values are returned by feature name, so the caller can tell an
     answer that was accepted as given from one that had to be repaired.
@@ -433,10 +436,13 @@ def _check_generation_features(
     for spec in specs:
         name = spec["feature"]
         value = features[name]
+        values = _enum_values(spec)
+        if isinstance(value, (bool, int, float)) and json.dumps(value) in values:
+            # An unquoted number or boolean for a listed value such as "1" or "true".
+            value = features[name] = json.dumps(value)
         if not isinstance(value, str):
             raise ValueError(f"Generation value for '{name}' must be a string.")
 
-        values = _enum_values(spec)
         if values and value not in values and value != MISSING_FEATURE_VALUE:
             replaced[name] = value
             features[name] = MISSING_FEATURE_VALUE
