@@ -49,6 +49,26 @@ Notes:
 
 Generation creates one CSV per class folder, named `<class_name>_feature_values.csv`.
 
+When passing `classes` explicitly to `generate_features`,
+`generate_features_from_texts_cached` or `generate_features_multiclass`,
+include each class folder once. For example, use `classes=["positive", "negative"]`.
+Repeated class names (such as `["positive", "negative", "positive"]`)
+raise `ValueError` before any provider calls or CSV writes, preventing
+duplicate observations in the merged data.
+
+For example, to merge two class folders without repeating either:
+
+```python
+from llm_feature_gen import generate_features
+
+paths = generate_features(
+    root_folder="reviews",
+    discovered_features_path="outputs/discovered_text_features.json",
+    classes=["positive", "negative"],
+    merge_to_single_csv=True,
+)
+```
+
 Column layout:
 
 | Column | Meaning |
