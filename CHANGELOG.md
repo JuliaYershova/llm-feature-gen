@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `load_prompt` accepts a prompt's file name with the `.txt` extension, which it used to report as not found although the file was there, and its `FileNotFoundError` now lists the available prompts. A name with a path in it, such as `"../prompts/text_generation_prompt"`, is refused, so only the prompts bundled with the package are read. The quickstart shows how to load and edit a bundled prompt.
 - Saving a discovered schema writes through a temp file with a name of its own, so two runs that save to the same path at the same time no longer write into one `.tmp` file, and a failed save removes its temp file. The saved schema keeps the usual file permissions (#156).
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
 - `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).
