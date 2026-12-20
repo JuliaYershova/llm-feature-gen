@@ -562,6 +562,31 @@ def test_llm_feature_transformer_classes_do_not_depend_on_row_order(monkeypatch)
     assert seen == [["access", "billing"], ["access", "billing"]]
 
 
+@pytest.mark.parametrize("missing_label", [None, float("nan"), pd.NA])
+def test_llm_feature_transformer_leaves_missing_labels_out_of_class_names(monkeypatch, missing_label):
+    seen = []
+
+    def fake_discover_features_multiclass(**kwargs):
+        seen.append(kwargs)
+        return {"proposed_features": [{"feature": "topic"}]}
+
+    monkeypatch.setattr(sklearn_mod, "discover_features_multiclass", fake_discover_features_multiclass)
+    texts = ["refund needed", "cannot login", "not labelled yet"]
+
+    LLMFeatureTransformer(provider=FakeTextProvider()).fit(texts, y=["billing", "access", missing_label])
+    LLMFeatureTransformer(provider=FakeTextProvider()).fit(
+        texts, y=pd.Series(["billing", "access", missing_label], dtype=object)
+    )
+    LLMFeatureTransformer(provider=FakeTextProvider()).fit(texts, y=[missing_label] * 3)
+
+    assert [call["classes"] for call in seen] == [
+        ["access", "billing"],
+        ["access", "billing"],
+        ["category_1", "category_2"],
+    ]
+    assert all(call["texts_or_file"] == texts for call in seen)
+
+
 def test_llm_feature_transformer_declares_sklearn_tags():
     pytest.importorskip("sklearn", minversion="1.6")
     from sklearn.utils import get_tags

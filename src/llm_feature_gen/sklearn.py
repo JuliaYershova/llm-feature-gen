@@ -71,7 +71,10 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
     many columns as :meth:`fit` saw, and can be pickled together with its
     provider (the provider's connection is recreated on load). Discovery sees the
     class names in sorted order, so the same labels give the same discovery
-    prompt whatever order the rows come in. When the transformer is cloned into
+    prompt whatever order the rows come in. A missing label (``None``, ``NaN``,
+    ``pd.NA``) is not a class: its row is still sent to discovery as a text, and
+    a ``y`` without any label gives the same class names as ``y=None``. When the
+    transformer is cloned into
     parallel workers, for example ``cross_val_score(..., n_jobs=2)``, pass
     ``output_dir=None`` so that the workers do not all write the discovered
     schema to the same file.
@@ -256,7 +259,11 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
         if y is None:
             return ["category_1", "category_2"]
         labels = pd.unique(np.asarray(y, dtype=object).ravel())
-        return sorted(str(label) for label in labels)
+        # Unlabelled rows still reach discovery as texts, but a missing label is not a class.
+        labelled = [label for label in labels if not pd.isna(label)]
+        if not labelled:
+            return ["category_1", "category_2"]
+        return sorted(str(label) for label in labelled)
 
 
 __all__ = ["LLMFeatureTransformer"]
