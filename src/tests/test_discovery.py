@@ -14,6 +14,7 @@ from llm_feature_gen.discover import (
     _save_discovery_result,
     _validate_discovery_result,
     discover_features_from_images,
+    discover_features_from_tabular,
     discover_features_from_videos,
     discover_features_from_texts,
 )
@@ -507,3 +508,22 @@ def test_a_failed_save_leaves_the_previous_file_and_no_temp_file(tmp_path: Path,
 
     assert out_file.read_text(encoding="utf-8") == "previous"
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_tabular_discovery_with_fewer_features_than_min_features_warns(tmp_path: Path):
+    csv_path = tmp_path / "records.csv"
+    csv_path.write_text("row_text\nalpha\nbeta\n", encoding="utf-8")
+    result = [{"proposed_features": [{"feature": "only_one", "possible_values": ["a", "b"]}]}]
+
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 4 were asked for"):
+        discovered = discover_features_from_tabular(
+            csv_path,
+            text_column="row_text",
+            provider=_ProviderReturning(result),
+            min_features=4,
+            output_dir=tmp_path / "out",
+        )
+
+    assert discovered == result[0]
+    assert json.loads((tmp_path / "out" / "discovered_tabular_features.json").read_text(encoding="utf-8")) == result
+

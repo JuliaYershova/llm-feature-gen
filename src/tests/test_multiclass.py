@@ -473,3 +473,60 @@ def test_run_multiclass_pipeline_orchestrates_discovery_train_and_test(
     assert calls[2][1]["merged_csv_name"] == "test_feature_values.csv"
     assert calls[2][1]["prompt"] == "generation task"
     assert calls[2][1]["system_prompt"] == "generation system"
+
+
+def test_multiclass_and_transformer_warn_when_fewer_features_than_min_features(tmp_path: Path):
+    from llm_feature_gen import LLMFeatureTransformer
+
+    class _ShortProvider:
+        def text_features(self, texts, **kwargs):
+            return [{"proposed_features": [{"feature": "only_one", "possible_values": ["a", "b"]}]}]
+
+        def image_features(self, image_base64_list, **kwargs):
+            return [{"proposed_features": [{"feature": "only_one", "possible_values": ["a", "b"]}]}]
+
+    provider = _ShortProvider()
+
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 4 were asked for"):
+        multiclass_mod.discover_features_multiclass(
+            texts_or_file=["sample a", "sample b"],
+            classes=["low", "high"],
+            provider=provider,
+            min_features=4,
+            output_dir=tmp_path / "text_out",
+        )
+
+    csv_path = tmp_path / "sample.csv"
+    csv_path.write_text("row_text\nalpha\nbeta\n", encoding="utf-8")
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 4 were asked for"):
+        multiclass_mod.discover_features_multiclass_tabular(
+            file_or_folder=csv_path,
+            text_column="row_text",
+            classes=["low", "high"],
+            provider=provider,
+            min_features=4,
+            output_dir=tmp_path / "tab_out",
+        )
+
+    from PIL import Image
+
+    img_path = tmp_path / "sample.png"
+    Image.new("RGB", (8, 8), color=(10, 20, 30)).save(img_path)
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 4 were asked for"):
+        multiclass_mod.discover_features_multiclass_images(
+            image_paths_or_folder=img_path,
+            classes=["low", "high"],
+            provider=provider,
+            min_features=4,
+            output_dir=tmp_path / "img_out",
+        )
+
+    transformer = LLMFeatureTransformer(
+        provider=provider,
+        min_features=4,
+        output_dir=tmp_path / "sk_out",
+        show_progress=False,
+    )
+    with pytest.warns(UserWarning, match="1 distinct features, but at least 4 were asked for"):
+        transformer.fit(["sample a", "sample b"], [0, 1])
+

@@ -65,10 +65,16 @@ from llm_feature_gen import (
     generate_features_from_tabular,
 )
 
-discover_features_from_tabular("discover_tabular/test.csv", text_column="review")
+discover_features_from_tabular(
+    "discover_tabular/test.csv",
+    text_column="review",
+    min_features=5,
+)
 generate_features_from_tabular(
     root_folder="tabular",
     text_column="review",
     label_column="label",
 )
 ```
+
+When `min_features` is passed to any discovery helper (including `discover_features_from_tabular`, `discover_features_multiclass*`, and `LLMFeatureTransformer`), a `UserWarning` is emitted if the provider returns fewer distinct features than requested while still keeping and saving the valid schema.
