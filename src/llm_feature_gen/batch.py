@@ -23,6 +23,7 @@ from .generate import (
     MISSING_FEATURE_VALUE,
     ON_ERROR_POLICIES,
     _provider_call_kwargs,
+    _validate_generation_classes,
     load_discovered_features,
     parse_json_from_markdown,
 )
@@ -455,11 +456,12 @@ def generate_features_from_texts_cached(
     """
     root_folder = Path(root_folder)
     output_dir = Path(output_dir)
-    provider = provider or OpenAIProvider()
 
     if classes is None:
         classes = [path.name for path in root_folder.iterdir() if path.is_dir()]
+    _validate_generation_classes(classes)
 
+    provider = provider or OpenAIProvider()
     discovered_features = load_discovered_features(discovered_features_path)
     cache = BatchTextCache(cache_file=cache_file or (output_dir / "feature_cache.json"))
 

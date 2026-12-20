@@ -14,7 +14,7 @@ from .discover import (
     discover_features_from_texts,
     discover_features_from_videos,
 )
-from .generate import generate_features
+from .generate import _validate_generation_classes, generate_features
 from .prompts import DiscoveryPromptBuilder
 from .providers.openai_provider import OpenAIProvider
 
@@ -74,6 +74,7 @@ def generate_features_multiclass(
     [generate_features][llm_feature_gen.generate.generate_features].
     """
     classes = list(classes)
+    _validate_generation_classes(classes)
     if len(classes) < 2:
         raise ValueError(f"At least 2 classes required for multi-class generation, got {len(classes)}.")
 

@@ -51,6 +51,12 @@ ON_ERROR_POLICIES = ("fill", "raise")
 logger = logging.getLogger(__name__)
 
 
+def _validate_generation_classes(classes: Sequence[str]) -> None:
+    """Reject duplicate class folders before generating or writing any rows."""
+    if len(set(classes)) != len(classes):
+        raise ValueError("Duplicate class names are not allowed in generation.")
+
+
 class GenerationError(RuntimeError):
     """Some texts could not be given valid feature values and ``on_error="raise"`` was set.
 
@@ -793,8 +799,9 @@ def generate_features(
         discovered_features_path: Path to a JSON artifact produced by one of
             the discovery helpers.
         output_dir: Directory where CSV outputs should be written.
-        classes: Optional subset of class-folder names to process. When omitted,
-            all immediate subdirectories are used.
+        classes: Optional subset of unique class-folder names to process. When
+            omitted, all immediate subdirectories are used. Repeated names raise
+            ValueError before generation.
         provider: Provider instance used to generate values.
         merge_to_single_csv: Whether to concatenate per-class CSVs into one
             additional file.
@@ -820,11 +827,12 @@ def generate_features(
         the ``"__merged__"`` key.
     """
     root_folder = Path(root_folder)
-    provider = provider or OpenAIProvider()
-    discovered_features = load_discovered_features(discovered_features_path)
-
     if classes is None:
         classes = [p.name for p in root_folder.iterdir() if p.is_dir()]
+    _validate_generation_classes(classes)
+
+    provider = provider or OpenAIProvider()
+    discovered_features = load_discovered_features(discovered_features_path)
 
     csv_paths: Dict[str, str] = {}
     dfs: List[pd.DataFrame] = []
