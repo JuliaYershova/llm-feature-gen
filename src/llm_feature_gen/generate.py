@@ -379,8 +379,20 @@ def _iter_feature_specs(discovered_features: Any) -> List[Dict[str, Any]]:
 
 
 def _enum_values(feature_spec: Dict[str, Any]) -> List[str]:
-    values = feature_spec.get("allowed_values") or feature_spec.get("possible_values") or []
-    return [value for value in values if isinstance(value, str)]
+    """Return a feature's allowed values, or an empty list for a free-text feature.
+
+    Raises ``ValueError`` when the list is not a list of strings. Answers are
+    always strings, so a value such as ``1`` could never be matched, and leaving
+    it out would silently turn the check for that feature off.
+    """
+    key = "allowed_values" if feature_spec.get("allowed_values") else "possible_values"
+    values = feature_spec.get(key) or []
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        raise ValueError(
+            f"'{key}' of feature '{feature_spec.get('feature')}' must be a list of strings, "
+            f"got {values!r}. Write each value as a string, for example [\"1\", \"2\", \"3\"]."
+        )
+    return list(values)
 
 
 def _build_generation_response_schema(discovered_features: Any) -> Dict[str, Any]:

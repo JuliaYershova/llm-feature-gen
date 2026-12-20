@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `possible_values` or `allowed_values` that is not a list of strings now raises `ValueError` in `generate_features_batch` and in `LLMFeatureTransformer.fit`, before any text is sent. A single string such as `"low/high"` used to be split into characters, so every valid answer became `not given by LLM` (#215), and numbers such as `[1, 2, 3]` were dropped without a warning, which turned the allowed-value check for that feature off (#177).
 - README contributor guidance now points to the contributing guide, changelog, and issue templates.
 - Project metadata now makes platform and interpreter support claims explicit for publication and review.
 - Optional text-parser failures now raise clearer dependency guidance for PDF, DOCX, and HTML inputs.

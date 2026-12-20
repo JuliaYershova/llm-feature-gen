@@ -1020,3 +1020,58 @@ def test_generate_features_batch_accepts_and_caches_a_missing_value_answer_the_l
     assert df.attrs["replaced_values"] == {}
     assert provider.calls == 1
     assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
+
+
+class StaticAnswerProvider:
+    model = "fake-model"
+
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls = 0
+
+    def text_features(self, text_list, prompt=None):
+        self.calls += 1
+        return [dict(self.answer) for _ in text_list]
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"feature": "severity", "possible_values": [1, 2, 3]},
+        {"feature": "severity", "possible_values": ["low", 2]},
+        {"feature": "severity", "allowed_values": [1, 2, 3]},
+        {"feature": "severity", "possible_values": "low/high"},
+    ],
+)
+def test_generate_features_batch_rejects_allowed_values_that_are_not_strings(spec):
+    # Answers are strings, so a value such as 1 can never be matched. Before the fix
+    # such values were dropped and any answer, even "banana", was accepted.
+    provider = StaticAnswerProvider({"severity": "banana"})
+
+    with pytest.raises(ValueError, match="must be a list of strings"):
+        batch_mod.generate_features_batch(
+            texts=["armed clash"],
+            labels=[""],
+            discovered_features={"proposed_features": [spec]},
+            provider=provider,
+            show_progress=False,
+        )
+
+    assert provider.calls == 0
+
+
+def test_generate_features_batch_checks_numbers_written_as_strings():
+    schema = {"proposed_features": [{"feature": "severity", "possible_values": ["1", "2", "3"]}]}
+
+    listed = batch_mod.generate_features_batch(
+        texts=["armed clash"], labels=[""], discovered_features=schema,
+        provider=StaticAnswerProvider({"severity": "2"}), show_progress=False,
+    )
+    unlisted = batch_mod.generate_features_batch(
+        texts=["armed clash"], labels=[""], discovered_features=schema,
+        provider=StaticAnswerProvider({"severity": "banana"}), show_progress=False,
+    )
+
+    assert listed["severity"].tolist() == ["2"]
+    assert unlisted["severity"].tolist() == [batch_mod.MISSING_FEATURE_VALUE]
+    assert unlisted.attrs["replaced_values"] == {0: {"severity": "banana"}}

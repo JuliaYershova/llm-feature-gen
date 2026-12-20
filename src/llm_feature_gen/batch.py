@@ -219,7 +219,7 @@ def generate_features_batch(
     reuse one cache across differently configured providers.
 
     Status messages go to the ``llm_feature_gen.batch`` logger. The progress
-+   bar is shown only when ``show_progress`` is true and some texts are not cached.
+    bar is shown only when ``show_progress`` is true and some texts are not cached.
 
     ``on_error`` says what happens when a text gets no usable answer or an answer
     has a value outside a feature's allowed list. With ``"fill"`` (the default) the
