@@ -76,3 +76,12 @@ If `merge_to_single_csv=True`, the package also writes `outputs/all_feature_valu
 - a list of feature entries without the outer dictionary, which is wrapped automatically
 
 This means generation code can rely on a single in-memory schema form even when provider outputs vary slightly.
+
+When loading a discovery schema, explicitly provided `feature` names
+must be strings. Non-string values, including numbers, booleans, null,
+lists, and dictionaries, raise a `ValueError` during schema validation.
+
+For example, `{"feature": "age_gap"}` is valid, whereas
+`{"feature": 123}` raises a `ValueError`.
+
+Legacy schemas containing plain string feature names remain supported.
