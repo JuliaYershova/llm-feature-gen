@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- `LLMFeatureTransformer.fit(X, y)` leaves missing labels (`None`, `NaN`, `pd.NA`) out of the class names in the discovery prompt. Before, an unlabelled row added a class called `None`, `nan` or `<NA>`, and a `y` without any label gave a single such class. Unlabelled rows are still sent to discovery as texts, and a `y` without any label uses the same generic class names as `y=None` (#209).
 - Saving a discovered schema writes through a temp file with a name of its own, so two runs that save to the same path at the same time no longer write into one `.tmp` file, and a failed save removes its temp file. The saved schema keeps the usual file permissions (#156).
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
 - `LocalProvider` falls back from `response_format={"type": "json_object"}` for a server that does not support it without using up one of its `max_retries`; with `max_retries=1` the fallback request was never sent (#159).

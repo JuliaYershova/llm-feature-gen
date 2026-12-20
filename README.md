@@ -308,6 +308,22 @@ with open("outputs/discovered_text_features.json", encoding="utf-8") as f:
 transformer = LLMFeatureTransformer(discovered_features=schema)
 ```
 
+#### Unlabelled rows during discovery
+
+`fit(X, y)` tells discovery the class names found in `y`, not which row has which label.
+Rows whose label is missing (`None`, `NaN` or `pd.NA`) are still sent to discovery as
+texts, but a missing label is not counted as a class:
+
+```python
+import pandas as pd
+
+texts = ["refund please", "server down", "not labelled yet"]
+y = pd.Series(["billing", "outage", None])
+
+transformer = LLMFeatureTransformer(provider=provider)
+transformer.fit(texts, y)  # discovery is told about 2 classes: billing, outage
+```
+
 #### Pandas indices and mixed-column outputs
 
 For pandas Series and DataFrame inputs, generated features keep the input index,
