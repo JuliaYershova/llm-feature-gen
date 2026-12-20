@@ -36,7 +36,13 @@ def extract_text_from_file(path: Path) -> List[str]:
         except ImportError as exc:
             raise _missing_dependency_error("docx", "python-docx", suffix) from exc
         doc = Document(str(path))
-        return [p.text for p in doc.paragraphs if p.text.strip()]
+        chunks = [p.text for p in doc.paragraphs if p.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [cell.text.strip() for cell in row.cells]
+                if any(cells):
+                    chunks.append(" | ".join(cells))
+        return chunks
 
     if suffix == ".html":
         try:

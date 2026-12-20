@@ -253,6 +253,8 @@ Generation helpers read the matching schema by default and write one CSV per cla
 
 ### Text
 
+DOCX files support text extraction from body paragraphs, followed by rows from top-level tables. Cells in each row are separated by ` | `. For example, a row with `Category` and `Billing` becomes `Category | Billing`. Empty rows are ignored. Nested tables and document layout are not reconstructed. Install `python-docx` to process DOCX files.
+
 ```python
 from llm_feature_gen import discover_features_from_texts, generate_features_from_texts
 

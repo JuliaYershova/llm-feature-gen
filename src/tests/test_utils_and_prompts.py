@@ -81,7 +81,13 @@ def test_text_utils_support_formats(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     )
     fake_docx = SimpleNamespace(
         Document=lambda path: SimpleNamespace(
-            paragraphs=[SimpleNamespace(text="d1"), SimpleNamespace(text=" "), SimpleNamespace(text="d2")]
+            paragraphs=[SimpleNamespace(text="d1"), SimpleNamespace(text=" "), SimpleNamespace(text="d2")],
+            tables=[
+                SimpleNamespace(rows=[
+                    SimpleNamespace(cells=[SimpleNamespace(text="Category"), SimpleNamespace(text="Billing")]),
+                    SimpleNamespace(cells=[SimpleNamespace(text=" "), SimpleNamespace(text="")]),
+                ])
+            ],
         )
     )
 
@@ -101,7 +107,7 @@ def test_text_utils_support_formats(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert text_mod.extract_text_from_file(txt) == ["hello"]
     assert text_mod.extract_text_from_file(md) == ["markdown"]
     assert text_mod.extract_text_from_file(tmp_path / "a.pdf") == ["p1", ""]
-    assert text_mod.extract_text_from_file(tmp_path / "a.docx") == ["d1", "d2"]
+    assert text_mod.extract_text_from_file(tmp_path / "a.docx") == ["d1", "d2", "Category | Billing"]
     assert text_mod.extract_text_from_file(html) == ["Hi"]
 
     with pytest.raises(ValueError):
@@ -219,3 +225,38 @@ def test_video_utils_extract_key_frames_and_audio(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(video_mod.ffmpeg, "input", lambda path: (_ for _ in ()).throw(RuntimeError("boom")))
     assert video_mod.extract_audio_track("video.mp4") is None
+
+def test_docx_table_only(tmp_path):
+    docx = pytest.importorskip("docx")
+    doc = docx.Document()
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "Category"
+    table.cell(0, 1).text = "Billing"
+    table.cell(1, 0).text = "Priority"
+    table.cell(1, 1).text = "High"
+    path = tmp_path / "table.docx"
+    doc.save(path)
+    assert text_mod.extract_text_from_file(path) == ["Category | Billing", "Priority | High"]
+
+
+def test_docx_mixed_and_empty_rows(tmp_path):
+    docx = pytest.importorskip("docx")
+    doc = docx.Document()
+    doc.add_paragraph("Summary")
+    doc.add_paragraph("  ")
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "Status"
+    table.cell(0, 1).text = "Resolved"
+    path = tmp_path / "mixed.docx"
+    doc.save(path)
+    assert text_mod.extract_text_from_file(path) == ["Summary", "Status | Resolved"]
+
+
+def test_docx_paragraph_only(tmp_path):
+    docx = pytest.importorskip("docx")
+    doc = docx.Document()
+    doc.add_paragraph("Example")
+    doc.add_paragraph(" ")
+    path = tmp_path / "paragraph.docx"
+    doc.save(path)
+    assert text_mod.extract_text_from_file(path) == ["Example"]
