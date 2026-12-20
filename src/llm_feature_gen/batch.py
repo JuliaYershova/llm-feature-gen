@@ -66,12 +66,22 @@ class BatchTextCache:
     def _hash(value: str) -> str:
         return hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
 
-    def _make_key(self, text: str, features_hash: str) -> str:
-        return f"{self._hash(text)}_{features_hash}"
+  def _make_key(self, text: str, features_hash: str, *, prompt: str = "", model: str = "") -> str:
+        base = f"{self._hash(text)}_{features_hash}"
+        if prompt or model:
+            return f"{base}_{self._hash(f'{model}|{prompt}')}"
+        return base
 
-    def get(self, text: str, features_hash: str) -> Optional[Dict[str, Any]]:
+    def get(
+        self,
+        text: str,
+        features_hash: str,
+        *,
+        prompt: str = "",
+        model: str = "",
+    ) -> Optional[Dict[str, Any]]:
         """Return a cached provider response, or ``None`` when not cached."""
-        return self._store.get(self._make_key(text, features_hash))
+        return self._store.get(self._make_key(text, features_hash, prompt=prompt, model=model))
 
     def set(
         self,
@@ -80,15 +90,25 @@ class BatchTextCache:
         value: Dict[str, Any],
         *,
         persist: bool = True,
+        prompt: str = "",
+        model: str = "",
     ) -> None:
         """Store a response and optionally persist immediately."""
-        self._store[self._make_key(text, features_hash)] = value
+        self._store[self._make_key(text, features_hash, prompt=prompt, model=model)] = value
         if persist:
             self.save()
 
-    def delete(self, text: str, features_hash: str, *, persist: bool = True) -> None:
+    def delete(
+        self,
+        text: str,
+        features_hash: str,
+        *,
+        persist: bool = True,
+        prompt: str = "",
+        model: str = "",
+    ) -> None:
         """Remove a cached response when it no longer matches the schema."""
-        self._store.pop(self._make_key(text, features_hash), None)
+        self._store.pop(self._make_key(text, features_hash, prompt=prompt, model=model), None)
         if persist:
             self.save()
 
