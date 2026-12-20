@@ -1020,3 +1020,42 @@ def test_generate_features_batch_accepts_and_caches_a_missing_value_answer_the_l
     assert df.attrs["replaced_values"] == {}
     assert provider.calls == 1
     assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
+
+
+class NumericAnswerProvider:
+    """Answers like a model that leaves numeric-looking enum values unquoted."""
+
+    model = "fake-model"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def text_features(self, text_list, prompt=None, response_schema=None):
+        self.calls += 1
+        return [{"features": {"services": len(text.split()), "senior": text.startswith("senior")}}
+                for text in text_list]
+
+
+@pytest.mark.parametrize("batch_size", [1, 8])
+def test_generate_features_batch_keeps_unquoted_numbers_and_booleans_for_listed_values(tmp_path: Path, batch_size):
+    schema = {"proposed_features": [
+        {"feature": "services", "possible_values": ["1", "2", "3"]},
+        {"feature": "senior", "possible_values": ["true", "false"]},
+    ]}
+    provider = NumericAnswerProvider()
+    cache = batch_mod.BatchTextCache(tmp_path / "cache.json")
+    texts = ["senior phone", "phone internet tv", "tv"]
+
+    df = batch_mod.generate_features_batch(
+        texts=texts, labels=[""] * 3, discovered_features=schema, provider=provider,
+        batch_size=batch_size, cache=cache, show_progress=False, on_error="raise",
+    )
+
+    assert df["services"].tolist() == ["2", "3", "1"]
+    assert df["senior"].tolist() == ["true", "false", "false"]
+    assert df.attrs["failed_rows"] == []
+    # one call per batch, no retries, and the answers are cached as strings
+    assert provider.calls == -(-len(texts) // batch_size)
+    assert sorted(json.loads((tmp_path / "cache.json").read_text()).values(), key=str) == sorted(
+        [{"services": "2", "senior": "true"}, {"services": "3", "senior": "false"},
+         {"services": "1", "senior": "false"}], key=str)

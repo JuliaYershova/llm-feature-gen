@@ -41,6 +41,15 @@ Notes:
 
 - The package expects a `proposed_features` collection when loading a schema for generation.
 - Each feature entry needs a non-empty `feature` name (a plain string is accepted as a name too) and typically includes a `description`. A `possible_values` list of strings (`allowed_values` is also accepted on load) limits the answers to those values; a feature without such a list accepts free text.
+- Allowed values are strings, also when they look like numbers or booleans. A model that answers with the JSON number `1` or the boolean `true` for the allowed values `"1"` or `"true"` gets that string, so the row is not lost; any other non-string answer is rejected as before:
+
+  ```python
+  schema = {"proposed_features": [
+      {"feature": "household_size", "description": "People living together",
+       "possible_values": ["1", "2", "3+"]},
+  ]}
+  # a reply {"household_size": 2} is stored as "2"; {"household_size": 4} is rejected
+  ```
 - Per-item discovery writes one list entry per input item instead of a single shared schema.
 - For video discovery with `as_set=False`, the package pools frames across all input videos and writes one result per extracted frame, not one result per video.
 - Folder-based video discovery samples at most `max_videos_to_sample` videos before extraction; pass `random_seed` to make that subset reproducible.
