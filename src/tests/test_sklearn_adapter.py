@@ -235,6 +235,7 @@ def test_llm_feature_transformer_without_batch_mode_handles_empty_responses():
 
     assert result.to_dict(orient="records") == [{"topic": "not given by LLM"}]
 
+
 @pytest.mark.parametrize("use_batch", [True, False])
 def test_llm_feature_transformer_show_progress_false_hides_progress_bar(monkeypatch, use_batch):
     monkeypatch.setattr("llm_feature_gen.batch._tqdm", lambda *args, **kwargs: pytest.fail("progress bar created"))
@@ -245,6 +246,7 @@ def test_llm_feature_transformer_show_progress_false_hides_progress_bar(monkeypa
         use_batch=use_batch,
         show_progress=False,
     ).fit_transform(["need invoice"])
+
 
 def test_llm_feature_transformer_loads_schema_path_and_uses_default_provider(tmp_path, monkeypatch):
     provider = FakeTextProvider()
@@ -354,6 +356,7 @@ def test_llm_feature_transformer_works_in_sklearn_pipeline():
     result = pipe.fit_transform(["need invoice", "cannot log in"])
 
     assert result.shape == (2, 2)
+
 
 class AlwaysRaisingProvider:
     def text_features(self, text_list, prompt=None, system_prompt=None, response_schema=None):
@@ -597,3 +600,33 @@ def test_llm_feature_transformer_works_with_cross_val_score_in_parallel_workers(
     scores = cross_val_score(pipe, texts, [1, 0, 1, 0], cv=2, n_jobs=2)
 
     assert len(scores) == 2
+
+
+def test_llm_feature_transformer_validates_dataframe_column_names_in_transform() -> None:
+    schema = {
+        "proposed_features": [
+            {
+                "feature": "sentiment",
+                "description": "Sentiment",
+                "possible_values": ["pos", "neg"],
+            }
+        ]
+    }
+
+    class DummyProvider:
+        def text_features(self, texts, **kwargs):
+            return [{"features": {"sentiment": "pos"}} for _ in texts]
+
+    X_train = pd.DataFrame({"review": ["great product", "works well"]})
+    transformer = LLMFeatureTransformer(
+        provider=DummyProvider(),
+        discovered_features=schema,
+        show_progress=False,
+    )
+    transformer.fit(X_train)
+
+    assert list(transformer.feature_names_in_) == ["review"]
+    assert list(transformer.get_feature_names_out(["review"])) == ["sentiment"]
+
+    with pytest.raises(ValueError, match="Feature names mismatch"):
+        transformer.transform(pd.DataFrame({"other_col": ["bad text"]}))
