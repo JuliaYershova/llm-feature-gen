@@ -165,6 +165,7 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
                 f"X has {width} features, but LLMFeatureTransformer is expecting "
                 f"{self.n_features_in_} features as input."
             )
+        self._validate_input_features(X)
 
         texts = self._as_text_list(X)
         if not self.use_batch:
@@ -221,6 +222,15 @@ class LLMFeatureTransformer(TransformerMixin, BaseEstimator):
                     f"input_features has length {len(provided)}, expected {self.n_features_in_}."
                 )
         return np.asarray(self.feature_names_, dtype=object)
+
+    def _validate_input_features(self, X: Any) -> None:
+        if isinstance(X, pd.DataFrame) and hasattr(self, "feature_names_in_"):
+            actual = [str(c) for c in X.columns]
+            expected = [str(c) for c in self.feature_names_in_]
+            if actual != expected:
+                raise ValueError(
+                    f"Feature names mismatch: expected {expected!r}, got {actual!r}."
+                )
 
     def _as_text_list(self, X: Any) -> list[str]:
         if isinstance(X, pd.Series):

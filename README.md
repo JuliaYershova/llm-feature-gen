@@ -150,7 +150,7 @@ For Azure OpenAI:
 ```env
 AZURE_OPENAI_API_KEY=your_api_key
 AZURE_OPENAI_API_VERSION=your_api_version
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+AZURE_OPENAI_ENDPOINT=[https://your-resource.openai.azure.com/](https://your-resource.openai.azure.com/)
 AZURE_OPENAI_GPT41_DEPLOYMENT_NAME=your_chat_deployment
 AZURE_OPENAI_WHISPER_DEPLOYMENT=your_audio_deployment
 ```
@@ -349,6 +349,15 @@ pd.testing.assert_index_equal(features.index, X.index)
 assert features["llm__topic"].tolist() == ["billing", "access"]
 features["target"] = pd.Series([1, 0], index=X.index)
 assert features["target"].tolist() == [1, 0]
+```
+
+#### Input column validation
+
+When fitted on a `pandas.DataFrame` with string column names, `LLMFeatureTransformer` records `feature_names_in_` and validates that subsequent `transform()` calls receive matching column names:
+
+```python
+transformer.fit(df_train[["review"]], y_train)
+assert list(transformer.feature_names_in_) == ["review"]
 ```
 
 #### Custom discovery prompt
