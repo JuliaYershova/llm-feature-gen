@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union
 
 from .discover import (
+    _warn_if_too_few_features,
     discover_features_from_images,
     discover_features_from_tabular,
     discover_features_from_texts,
@@ -43,7 +44,7 @@ def discover_features_multiclass(
         template=prompt,
     ).build()
 
-    return discover_features_from_texts(
+    result = discover_features_from_texts(
         texts_or_file=texts_or_file,
         prompt=resolved_prompt,
         provider=provider,
@@ -52,6 +53,8 @@ def discover_features_multiclass(
         output_filename=output_filename,
         system_prompt=system_prompt,
     )
+    _warn_if_too_few_features(result, min_features, stacklevel=2)
+    return result
 
 
 def generate_features_multiclass(
@@ -196,7 +199,7 @@ def discover_features_multiclass_images(
         template=prompt,
     ).build()
 
-    return discover_features_from_images(
+    result = discover_features_from_images(
         image_paths_or_folder=image_paths_or_folder,
         prompt=resolved_prompt,
         provider=provider,
@@ -205,6 +208,8 @@ def discover_features_multiclass_images(
         output_filename=output_filename,
         system_prompt=system_prompt,
     )
+    _warn_if_too_few_features(result, min_features, stacklevel=2)
+    return result
 
 
 def discover_features_multiclass_videos(
@@ -235,7 +240,7 @@ def discover_features_multiclass_videos(
         template=prompt,
     ).build()
 
-    return discover_features_from_videos(
+    result = discover_features_from_videos(
         videos_or_folder=videos_or_folder,
         prompt=resolved_prompt,
         provider=provider,
@@ -249,6 +254,8 @@ def discover_features_multiclass_videos(
         random_seed=random_seed,
         system_prompt=system_prompt,
     )
+    _warn_if_too_few_features(result, min_features, stacklevel=2)
+    return result
 
 def discover_features_multiclass_tabular(
     file_or_folder: Union[str, Path],
@@ -275,7 +282,7 @@ def discover_features_multiclass_tabular(
         template=prompt,
     ).build()
 
-    return discover_features_from_tabular(
+    result = discover_features_from_tabular(
         file_or_folder=file_or_folder,
         text_column=text_column,
         prompt=resolved_prompt,
@@ -286,3 +293,5 @@ def discover_features_multiclass_tabular(
         max_rows=max_rows,
         system_prompt=system_prompt,
     )
+    _warn_if_too_few_features(result, min_features, stacklevel=2)
+    return result

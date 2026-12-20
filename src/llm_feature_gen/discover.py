@@ -139,6 +139,30 @@ def _validate_discovery_result(result_list: Any, min_features: Optional[int] = N
         )
 
 
+def _warn_if_too_few_features(
+    result: Any,
+    min_features: Optional[int],
+    *,
+    stacklevel: int = 2,
+) -> None:
+    """Warn when a validated discovery result has fewer features than requested."""
+    if min_features is None:
+        return
+    items = result if isinstance(result, list) else [result]
+    feature_counts: List[int] = []
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("proposed_features"), list):
+            return
+        feature_counts.append(len(item["proposed_features"]))
+    if feature_counts and min(feature_counts) < min_features:
+        warnings.warn(
+            f"Discovery returned {min(feature_counts)} distinct features, but at least "
+            f"{min_features} were asked for. The result is kept as it is.",
+            UserWarning,
+            stacklevel=stacklevel,
+        )
+
+
 def _save_discovery_result(result_list: Any, output_path: Path) -> None:
     """Write the result via a temp file so a failure never damages the old file.
 
@@ -751,7 +775,7 @@ def discover_features_from_tabular(
     if max_rows:
         texts = texts[:max_rows]
 
-    return discover_features_from_texts(
+    result = discover_features_from_texts(
         texts_or_file=texts,
         prompt=prompt,
         provider=provider,
@@ -760,3 +784,5 @@ def discover_features_from_tabular(
         output_filename=output_filename or "discovered_tabular_features.json",
         system_prompt=system_prompt,
     )
+    _warn_if_too_few_features(result, min_features, stacklevel=2)
+    return result
