@@ -264,7 +264,16 @@ def generate_features_batch(
         cache = None
     response_schema = _build_generation_response_schema(discovered_features)
     all_columns = ["File", "Class"] + feature_names + ["raw_llm_output"]
-
+    if not texts:
+        empty_df = pd.DataFrame(columns=all_columns)
+        empty_df.attrs["failed_rows"] = []
+        empty_df.attrs["replaced_values"] = {}
+        if output_csv is not None:
+            output_path = Path(output_csv)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            empty_df.to_csv(output_path, index=False)
+            logger.info("Saved batch results to %s", output_path)
+        return empty_df
     indices_to_process: List[int] = []
     cached_results: Dict[int, Dict[str, Any]] = {}
     cache_changed = False

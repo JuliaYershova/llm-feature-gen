@@ -1020,3 +1020,22 @@ def test_generate_features_batch_accepts_and_caches_a_missing_value_answer_the_l
     assert df.attrs["replaced_values"] == {}
     assert provider.calls == 1
     assert cache.get("alpha", generation_cache_hash(provider, schema)) == {"topic": batch_mod.MISSING_FEATURE_VALUE}
+def test_generate_features_batch_handles_empty_inputs(tmp_path):
+    provider = FakeBatchProvider()
+    csv_path = tmp_path / "empty_features.csv"
+
+    df = generate_features_batch(
+        texts=[],
+        labels=[],
+        discovered_features={"topic": ["a", "b"], "length": ["short", "long"]},
+        provider=provider,
+        output_csv=csv_path,
+        show_progress=False,
+    )
+
+    assert provider.calls == []
+    assert list(df.columns) == ["File", "Class", "topic", "length", "raw_llm_output"]
+    assert df.empty
+    assert df.attrs["failed_rows"] == []
+    assert df.attrs["replaced_values"] == {}
+    assert csv_path.exists()
