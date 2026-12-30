@@ -504,3 +504,21 @@ Useful project links:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+
+## Checking Feature Table Completeness
+
+Before exporting transformed features to CSV or fitting a downstream classifier, you can run a quick offline completeness check for `NaN`, empty strings (`""`), and `"not given by LLM"` values:
+
+```python
+import pandas as pd
+
+def summarize_feature_completeness(df: pd.DataFrame) -> dict[str, int]:
+    invalid_mask = df.isna() | df.isin(["", "not given by LLM"])
+    return {
+        "rows": int(len(df)),
+        "invalid_cells": int(invalid_mask.to_numpy().sum()),
+        "rows_with_issues": int(invalid_mask.any(axis=1).sum()),
+    }
+```
