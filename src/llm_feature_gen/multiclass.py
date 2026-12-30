@@ -65,12 +65,17 @@ def generate_features_multiclass(
     prompt: Optional[str] = None,
     system_prompt: Optional[str] = None,
     on_error: str = "fill",
+    text_column: Optional[str] = None,
+    label_column: Optional[str] = None,
 ) -> Dict[str, str]:
     """Generate feature-value CSVs for two or more classes.
 
     ``prompt`` replaces the bundled generation task while ``system_prompt``
     controls model behavior. The discovered feature specification is appended
-    to the task automatically. ``on_error`` is passed on to
+    to the task automatically. ``text_column`` names the column sent to the
+    model and is required when the class folders contain tabular files;
+    ``label_column`` optionally takes each row's label from the table instead of
+    the folder name. Both are passed on, like ``on_error``, to
     [generate_features][llm_feature_gen.generate.generate_features].
     """
     classes = list(classes)
@@ -107,6 +112,8 @@ def generate_features_multiclass(
         prompt=prompt,
         system_prompt=system_prompt,
         on_error=on_error,
+        text_column=text_column,
+        label_column=label_column,
     )
 
 
