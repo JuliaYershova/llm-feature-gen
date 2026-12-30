@@ -6,6 +6,7 @@ import json
 import string
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import llm_feature_gen.multiclass as multiclass_mod
@@ -391,6 +392,42 @@ def test_generate_features_multiclass_writes_dict_schema_to_temp_file(
     temp_path = captured["discovered_features_path"]
     assert temp_path == tmp_path / "out" / "_tmp_discovered_features.json"
     assert json.loads(temp_path.read_text(encoding="utf-8")) == schema
+
+
+def test_generate_features_multiclass_generates_rows_from_tabular_files(tmp_path: Path):
+    classes = ["billing", "technical", "account"]
+    root = tmp_path / "tickets"
+    for name in classes:
+        (root / name).mkdir(parents=True)
+        pd.DataFrame(
+            {"note": [f"{name} calm", f"{name} angry"], "queue": [f"{name}_1", f"{name}_2"]}
+        ).to_csv(root / name / "rows.csv", index=False)
+
+    class ToneProvider:
+        def text_features(self, text_list, **kwargs):
+            return [{"features": {"tone": text.split()[-1]}} for text in text_list]
+
+    schema = {"proposed_features": [{"feature": "tone", "possible_values": ["calm", "angry"]}]}
+
+    def generate(**kwargs):
+        paths = multiclass_mod.generate_features_multiclass(
+            root_folder=root,
+            discovered_features=schema,
+            classes=classes,
+            provider=ToneProvider(),
+            output_dir=tmp_path / "out",
+            text_column="note",
+            on_error="raise",
+            **kwargs,
+        )
+        return pd.read_csv(paths["__merged__"])
+
+    merged = generate()
+    assert merged["Class"].tolist() == ["billing"] * 2 + ["technical"] * 2 + ["account"] * 2
+    assert merged["tone"].tolist() == ["calm", "angry"] * 3
+
+    merged = generate(label_column="queue")
+    assert merged["Class"].tolist() == [f"{name}_{n}" for name in classes for n in (1, 2)]
 
 
 def test_generate_features_multiclass_rejects_invalid_class_inputs(tmp_path: Path):
