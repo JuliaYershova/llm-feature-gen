@@ -460,6 +460,26 @@ generate_features_multiclass(
 )
 ```
 
+For tabular files (one folder per class, e.g. `tickets/billing/rows.csv`), name the column that holds the text in both steps:
+
+```python
+from llm_feature_gen import discover_features_multiclass_tabular, generate_features_multiclass
+
+discover_features_multiclass_tabular(
+    file_or_folder="discover_tickets",
+    text_column="note",
+    classes=classes,
+)
+
+generate_features_multiclass(
+    root_folder="tickets",
+    discovered_features="outputs/discovered_tabular_features.json",
+    classes=classes,
+    text_column="note",
+    # label_column="queue",  # optional: take each row's label from the table
+)
+```
+
 ## End-to-End Example
 
 The repository includes a complete text-to-tabular example with checked-in expected outputs:
