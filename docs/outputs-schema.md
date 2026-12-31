@@ -65,6 +65,15 @@ File,Class,spice level,presentation style,raw_llm_output
 review1.txt,positive,high,refined,"{""features"": {""spice level"": ""high"", ""presentation style"": ""refined""}}"
 ```
 
+For batch text generation, `raw_llm_output` preserves the last JSON reply
+received for that text, including any `features` wrapper and values replaced
+during validation. If a retry raises, the earlier reply is kept. If no reply
+can be matched to the text or a provider returns a non-JSON value, the column
+contains JSON `null`. New cache entries
+retain the original reply. Older cache hits with only validated features also
+show `null` and are listed in `df.attrs["legacy_cache_rows"]`. Validation
+results stay in `df.attrs["failed_rows"]` and `df.attrs["replaced_values"]`.
+
 If `merge_to_single_csv=True`, the package also writes `outputs/all_feature_values.csv` unless you override `merged_csv_name`.
 
 ## Schema loading rules

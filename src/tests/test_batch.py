@@ -336,6 +336,67 @@ def test_generate_features_batch_reuses_cached_results_and_skips_provider(tmp_pa
     assert provider.calls == []
     assert list(df["topic"]) == ["cached"]
     assert list(df["length"]) == ["5"]
+    assert df["raw_llm_output"].tolist() == ["null"]
+    assert df.attrs["legacy_cache_rows"] == [0]
+
+
+def test_batch_raw_output_survives_validation_and_cache_reload(tmp_path: Path):
+    replies = [
+        {"features": {"topic": "business"}, "note": "é"},
+        {"features": '{"topic": "business"}'},
+        {"features": {"topic": "weather"}},
+    ]
+
+    class Provider:
+        model = "fake-model"
+
+        def __init__(self):
+            self.calls = []
+
+        def text_features(self, texts, **kwargs):
+            self.calls.append(list(texts))
+            return [replies[int(text)] for text in texts]
+
+    provider = Provider()
+    schema = {"proposed_features": [{"feature": "topic", "possible_values": ["business"]}]}
+    output = tmp_path / "output.csv"
+    for texts in (["0", "1", "2"], ["2", "1", "0"]):
+        df = batch_mod.generate_features_batch(
+            texts, ["news"] * 3, schema, provider=provider,
+            cache=batch_mod.BatchTextCache(tmp_path / "cache.json"),
+            output_csv=output, show_progress=False,
+        )
+        expected = [replies[int(text)] for text in texts]
+        assert df["raw_llm_output"].map(json.loads).tolist() == expected
+        assert pd.read_csv(output)["raw_llm_output"].map(json.loads).tolist() == expected
+        assert df.loc[texts.index("2"), "topic"] == batch_mod.MISSING_FEATURE_VALUE
+        assert df.attrs["replaced_values"] == {texts.index("2"): {"topic": "weather"}}
+        assert df.attrs["legacy_cache_rows"] == []
+
+    assert provider.calls == [["0", "1", "2"], ["2"]]
+
+
+def test_batch_raw_output_keeps_last_reply_when_validation_fails():
+    class Provider:
+        def text_features(self, texts, **kwargs):
+            if len(texts) == 3:
+                return [{"topic": "incomplete"}] * 3
+            if texts == ["alpha"]:
+                raise RuntimeError("retry unavailable")
+            if texts == ["gamma"]:
+                return [{"topic": object(), "length": "5"}]
+            return [{"features": {"topic": 42, "length": "4"}}]
+
+    with pytest.warns(RuntimeWarning, match="No text got a usable answer"):
+        df = batch_mod.generate_features_batch(
+            ["alpha", "beta", "gamma"], ["A", "B", "C"], discovered_features(),
+            provider=Provider(), show_progress=False,
+        )
+    assert df.attrs["failed_rows"] == [0, 1, 2]
+    assert df["raw_llm_output"].map(json.loads).tolist() == [
+        {"topic": "incomplete"}, {"features": {"topic": 42, "length": "4"}}, None,
+    ]
+
 
 def test_generate_features_batch_fully_cached_run_is_quiet(
     tmp_path: Path,
@@ -641,6 +702,7 @@ def test_generate_features_batch_handles_second_retry_failure_and_short_response
         )
 
     assert len(failing_provider.calls) == 2
+    assert df["raw_llm_output"].tolist() == ["null"]
     assert list(df["topic"]) == ["not given by LLM"]
 
     class ShortResponseProvider:
@@ -691,6 +753,10 @@ def test_generate_features_batch_does_not_attach_answers_to_texts_by_position_wh
 
     assert provider.calls == [["alpha", "beta"], ["alpha"], ["beta"]]
     assert df["topic"].tolist() == ["topic-alpha", "topic-beta"]
+    assert df["raw_llm_output"].map(json.loads).tolist() == [
+        {"features": {"topic": "topic-alpha", "length": "5"}},
+        {"features": {"topic": "topic-beta", "length": "4"}},
+    ]
 
 
 class FailsOnBetaProvider:

@@ -70,8 +70,17 @@ class BatchTextCache:
         return f"{self._hash(text)}_{features_hash}"
 
     def get(self, text: str, features_hash: str) -> Optional[Dict[str, Any]]:
-        """Return a cached provider response, or ``None`` when not cached."""
-        return self._store.get(self._make_key(text, features_hash))
+        """Return cached feature values, or ``None`` when not cached."""
+        return self._get_entry(text, features_hash)[0]
+
+    def _get_entry(
+        self, text: str, features_hash: str
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        entry = self._store.get(self._make_key(text, features_hash))
+        # Older entries are flat dictionaries of string feature values.
+        if isinstance(entry, dict) and isinstance(entry.get("validated"), dict):
+            return entry["validated"], entry.get("raw_llm_output")
+        return entry, None
 
     def set(
         self,
@@ -80,9 +89,12 @@ class BatchTextCache:
         value: Dict[str, Any],
         *,
         persist: bool = True,
+        raw_llm_output: Optional[str] = None,
     ) -> None:
-        """Store a response and optionally persist immediately."""
-        self._store[self._make_key(text, features_hash)] = value
+        """Store feature values and, when available, the original provider JSON."""
+        self._store[self._make_key(text, features_hash)] = (
+            value if raw_llm_output is None else {"validated": value, "raw_llm_output": raw_llm_output}
+        )
         if persist:
             self.save()
 
@@ -171,6 +183,14 @@ def _generation_cache_hash(
     return BatchTextCache._hash(json.dumps(payload, sort_keys=True, default=str))
 
 
+def _raw_output(response: Any) -> str:
+    try:
+        return json.dumps(response, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError):
+        # A non-JSON reply from a custom provider must still follow on_error.
+        return "null"
+
+
 def _normalise_provider_response(response: Any) -> Dict[str, Any]:
     if isinstance(response, dict) and "features" in response and isinstance(response["features"], str):
         response = {"features": parse_json_from_markdown(response["features"])}
@@ -217,6 +237,10 @@ def generate_features_batch(
     Cache entries are scoped to the prompt, system instruction, provider type,
     model, endpoint, and common generation settings so a transformer can safely
     reuse one cache across differently configured providers.
+
+    ``raw_llm_output`` contains the last provider reply for each text before
+    validation, or JSON null if unavailable. ``df.attrs["legacy_cache_rows"]``
+    lists positions served from cache entries without the original reply.
 
     Status messages go to the ``llm_feature_gen.batch`` logger. The progress
 +   bar is shown only when ``show_progress`` is true and some texts are not cached.
@@ -267,11 +291,13 @@ def generate_features_batch(
 
     indices_to_process: List[int] = []
     cached_results: Dict[int, Dict[str, Any]] = {}
+    raw_outputs = ["null"] * len(texts)
+    legacy_cache_rows: List[int] = []
     cache_changed = False
 
     for index, text in enumerate(texts):
         if cache is not None:
-            cached = cache.get(text, features_hash)
+            cached, raw = cache._get_entry(text, features_hash)
             if cached is not None:
                 try:
                     validated_cached, replaced_cached = _check_generation_features(cached, discovered_features)
@@ -287,6 +313,10 @@ def generate_features_batch(
                     # It is not written again, so a fully cached run does not touch
                     # (or need write access to) the cache file.
                     cached_results[index] = validated_cached
+                    if raw is None:
+                        legacy_cache_rows.append(index)
+                    else:
+                        raw_outputs[index] = raw
                     continue
         indices_to_process.append(index)
 
@@ -310,6 +340,7 @@ def generate_features_batch(
         batch_texts = [texts[index] for index in batch_indices]
 
         batch_failed = False
+        responses: Sequence[Any]
         try:
             responses = _call_provider_batch(
                 provider,
@@ -331,7 +362,7 @@ def generate_features_batch(
                 )
             except Exception as retry_exc:
                 logger.warning("Batch failed again: %s. Skipping batch.", retry_exc)
-                responses = [{}] * len(batch_texts)
+                responses = [None] * len(batch_texts)
                 batch_failed = True
 
         if len(responses) != len(batch_texts):
@@ -342,11 +373,12 @@ def generate_features_batch(
                 len(responses),
                 len(batch_texts),
             )
-            responses = [{}] * len(batch_texts)
+            responses = [None] * len(batch_texts)
 
         cache_changed = False
         for local_pos, global_index in enumerate(batch_indices):
             parsed = responses[local_pos]
+            raw_outputs[global_index] = _raw_output(parsed)
             replaced: Dict[str, str] = {}
             try:
                 inner, replaced = _checked_provider_response(parsed, discovered_features)
@@ -363,6 +395,7 @@ def generate_features_batch(
                             response_schema,
                             system_prompt,
                         )[0]
+                        raw_outputs[global_index] = _raw_output(retry_response)
                         inner, replaced = _checked_provider_response(retry_response, discovered_features)
                     except Exception as retry_exc:
                         logger.warning("Retry failed for text_%d: %s", global_index, retry_exc)
@@ -386,7 +419,10 @@ def generate_features_batch(
                     replaced,
                 )
             elif cache is not None:
-                cache.set(texts[global_index], features_hash, inner, persist=False)
+                cache.set(
+                    texts[global_index], features_hash, inner,
+                    raw_llm_output=raw_outputs[global_index], persist=False,
+                )
                 cache_changed = True
 
         if cache is not None and cache_changed:
@@ -414,13 +450,14 @@ def generate_features_batch(
         row: Dict[str, Any] = {
             "File": f"text_{index}",
             "Class": labels[index],
-            "raw_llm_output": json.dumps(inner, ensure_ascii=False),
+            "raw_llm_output": raw_outputs[index],
         }
         for feature in feature_names:
             row[feature] = inner.get(feature, "not given by LLM")
         rows.append(row)
 
     df = pd.DataFrame(rows, columns=all_columns)
+    df.attrs["legacy_cache_rows"] = legacy_cache_rows
     df.attrs["failed_rows"] = failed_rows
     df.attrs["replaced_values"] = replaced_values
 
