@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file.
 - `LLMFeatureTransformer.transform` returns the result with the index of a pandas `Series` or `DataFrame` it was given, where it used to return a new `0..n-1` index. Lists and arrays are unchanged (#82).
 
 ### Fixed
+- `_prepare_tabular_inputs` now raises `ValueError` when a provided `label_column` is missing from a tabular file, instead of silently falling back to the folder name (#235).
 
 - Saving a discovered schema writes through a temp file with a name of its own, so two runs that save to the same path at the same time no longer write into one `.tmp` file, and a failed save removes its temp file. The saved schema keeps the usual file permissions (#156).
 - `LocalProvider` passes `LOCAL_WHISPER_DEVICE=auto` on to Faster-Whisper, as the documentation says, instead of using the CPU. The default stays `cpu`, as documented, so nothing changes unless `auto` is set (#159).
