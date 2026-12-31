@@ -139,6 +139,8 @@ def _prepare_tabular_inputs(
     if text_column not in df.columns:
         raise ValueError(f"Column '{text_column}' not found in {file_path.name}")
 
+    if label_column and label_column not in df.columns:
+        raise ValueError(f"Column '{label_column}' not found in {file_path.name}")
     results: List[Dict[str, Any]] = []
 
     for _, row in df.iterrows():
@@ -146,7 +148,7 @@ def _prepare_tabular_inputs(
             "text": str(row[text_column])
         }
 
-        if label_column and label_column in df.columns:
+        if label_column:
             entry["label"] = row[label_column]
 
         results.append(entry)
