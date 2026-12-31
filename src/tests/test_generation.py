@@ -1444,3 +1444,85 @@ def test_assign_feature_values_empty_video_respects_on_error_raise(tmp_path: Pat
             use_audio=False,
             on_error="raise",
         )
+
+
+class RecordingTextProvider:
+    """Offline provider that records every text it is asked about."""
+
+    def __init__(self):
+        self.texts = []
+
+    def text_features(self, texts, prompt=None, **kwargs):
+        self.texts.extend(texts)
+        return [{"features": {"tone": "positive"}} for _ in texts]
+
+
+TONE_SCHEMA = {
+    "proposed_features": [{"feature": "tone", "possible_values": ["positive", "negative"]}]
+}
+
+
+def _write_reviews_with_gaps(tmp_path: Path) -> Path:
+    folder = tmp_path / "tabular" / "reviews"
+    folder.mkdir(parents=True)
+    (folder / "data.csv").write_text(
+        'text,label\nGreat product,good\n,bad\n"   ",bad\n,bad\nAlso great,good\n',
+        encoding="utf-8",
+    )
+    return folder.parent
+
+
+def test_tabular_generation_does_not_send_missing_text_to_the_provider(tmp_path: Path, caplog):
+    root = _write_reviews_with_gaps(tmp_path)
+    provider = RecordingTextProvider()
+
+    with caplog.at_level("WARNING", logger="llm_feature_gen.generate"):
+        csv_path = gen.assign_feature_values_from_folder(
+            folder_path=root,
+            class_name="reviews",
+            discovered_features=TONE_SCHEMA,
+            provider=provider,
+            output_dir=tmp_path / "out",
+            text_column="text",
+            label_column="label",
+            failure_threshold=1,  # rows without text are not provider failures
+        )
+
+    assert provider.texts == ["Great product", "Also great"]
+    df = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
+    assert df["File"].tolist() == [f"data.csv__row_{i}" for i in range(5)]
+    assert df["Class"].tolist() == ["good", "bad", "bad", "bad", "good"]
+    missing = gen.MISSING_FEATURE_VALUE
+    assert df["tone"].tolist() == ["positive", missing, missing, missing, "positive"]
+    assert df["raw_llm_output"].tolist()[1:4] == ["{}"] * 3
+    assert [r.getMessage().split(":")[0] for r in caplog.records] == [
+        "data.csv__row_1", "data.csv__row_2", "data.csv__row_3",
+    ]
+
+
+def test_tabular_generation_raises_for_missing_text_when_asked_to(tmp_path: Path):
+    root = _write_reviews_with_gaps(tmp_path)
+    provider = RecordingTextProvider()
+
+    with pytest.raises(gen.GenerationError, match="data.csv__row_1: no text in column 'text'"):
+        gen.assign_feature_values_from_folder(
+            folder_path=root,
+            class_name="reviews",
+            discovered_features=TONE_SCHEMA,
+            provider=provider,
+            output_dir=tmp_path / "out",
+            text_column="text",
+            on_error="raise",
+        )
+
+    assert provider.texts == ["Great product"]
+
+
+@pytest.mark.parametrize("value", [None, float("nan"), pd.NA, pd.NaT, "", " \n\t"])
+def test_blank_text_values_are_recognised(value):
+    assert gen._is_blank_text(value)
+
+
+@pytest.mark.parametrize("value", ["nan", "None", "NA", 0, False, [], ["a", None]])
+def test_other_values_are_not_blank_text(value):
+    assert not gen._is_blank_text(value)
