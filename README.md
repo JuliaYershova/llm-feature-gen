@@ -504,3 +504,17 @@ Useful project links:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+
+## Checking Feature Table Completeness
+
+Before exporting transformed features to CSV or fitting a downstream classifier, you can run a quick offline completeness check for `NaN`, empty strings (`""`), and `"not given by LLM"` values:
+
+```python
+from llm_feature_gen import summarize_feature_completeness
+
+summary = summarize_feature_completeness(F)
+print(summary)
+```
+

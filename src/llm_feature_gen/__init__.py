@@ -66,4 +66,14 @@ __all__ = [
     "load_discovered_features",
     "parse_json_from_markdown",
     "run_multiclass_pipeline",
+    "summarize_feature_completeness",
 ]
+
+def summarize_feature_completeness(df):
+    """Count missing, empty, or fallback ('not given by LLM') cells in a feature table."""
+    invalid_mask = df.isna() | df.isin(["", "not given by LLM"])
+    return {
+        "rows": int(len(df)),
+        "invalid_cells": int(invalid_mask.to_numpy().sum()),
+        "rows_with_issues": int(invalid_mask.any(axis=1).sum()),
+    }
