@@ -394,6 +394,16 @@ generate_features_from_tabular(
 )
 ```
 
+Rows with a missing or blank `text_column` cell are never sent to the model. Discovery leaves them out. Generation keeps them, so the CSV still has one line per such row, with `not given by LLM` for every feature and a logged warning. For example, with this `tabular/reviews/data.csv`
+
+```csv
+id,text
+1,Great product
+2,
+```
+
+the row `data.csv__row_1` is saved without a provider call. Pass `on_error="raise"` to stop with a `GenerationError` instead.
+
 ### Video
 
 ```python

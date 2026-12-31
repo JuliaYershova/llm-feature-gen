@@ -94,6 +94,13 @@ def _check_failure_threshold(
             f"failures. Last failure: {last_failure}"
         )
 
+def _is_blank_text(value: Any) -> bool:
+    """Tell whether a table cell has no text: missing, empty, or only whitespace."""
+    if pd.api.types.is_scalar(value) and pd.isna(value):
+        return True
+    return isinstance(value, str) and not value.strip()
+
+
 def _prepare_tabular_inputs(
         file_path: Path,
         text_column: str,
@@ -109,7 +116,8 @@ def _prepare_tabular_inputs(
 
     Returns:
         A list of dictionaries with at least a ``text`` key and, when
-        available, a ``label`` key.
+        available, a ``label`` key. ``text`` is ``None`` for a row whose text
+        cell is missing or blank.
 
     Raises:
         ValueError: If the file extension is unsupported or ``text_column`` is
@@ -142,8 +150,9 @@ def _prepare_tabular_inputs(
     results: List[Dict[str, Any]] = []
 
     for _, row in df.iterrows():
+        value = row[text_column]
         entry = {
-            "text": str(row[text_column])
+            "text": None if _is_blank_text(value) else str(value)
         }
 
         if label_column and label_column in df.columns:
@@ -526,9 +535,13 @@ def assign_feature_values_from_folder(
         on_error: ``"fill"`` (the default) saves ``not given by LLM`` for a
             value outside a feature's allowed list and logs a warning to the
             ``llm_feature_gen.generate`` logger; a file or row that fails is
-            skipped until ``failure_threshold`` is reached. ``"raise"`` raises
+            skipped until ``failure_threshold`` is reached. A table row with a
+            missing or blank text is not sent to the provider: it is saved with
+            ``not given by LLM`` for every feature and logs a warning, and it
+            does not count towards ``failure_threshold``. ``"raise"`` raises
             [GenerationError][llm_feature_gen.generate.GenerationError] at the
-            first such value, and at the first file or row that fails, instead;
+            first such value, and at the first file or row that fails or has
+            no text, instead;
             the CSV then holds only the rows written before the error and is
             incomplete.
 
@@ -619,6 +632,27 @@ def assign_feature_values_from_folder(
                 for idx, row_data in enumerate(rows):
 
                     text_value = row_data["text"]
+
+                    if text_value is None:
+                        # Not a provider failure, so it does not count towards failure_threshold.
+                        source = f"{filename}__row_{idx}"
+                        reason = f"no text in column '{text_column}'"
+                        if on_error == "raise":
+                            raise GenerationError(f"{source}: {reason}")
+                        logger.warning(
+                            "%s: %s, saved as %r without calling the provider.",
+                            source, reason, MISSING_FEATURE_VALUE,
+                        )
+                        empty_row: Dict[str, Any] = {
+                            "File": source,
+                            "Class": row_data.get("label", class_name),
+                            "raw_llm_output": "{}",
+                            **{feat: MISSING_FEATURE_VALUE for feat in feature_names},
+                        }
+                        pd.DataFrame([empty_row], columns=all_columns).to_csv(
+                            csv_path, mode="a", header=False, index=False
+                        )
+                        continue
 
                     try:
                         llm_resp = provider.text_features(
