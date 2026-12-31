@@ -1,14 +1,6 @@
 import numpy as np
 import pandas as pd
-
-
-def summarize_feature_completeness(df: pd.DataFrame) -> dict[str, int]:
-    invalid_mask = df.isna() | df.isin(["", "not given by LLM"])
-    return {
-        "rows": int(len(df)),
-        "invalid_cells": int(invalid_mask.to_numpy().sum()),
-        "rows_with_issues": int(invalid_mask.any(axis=1).sum()),
-    }
+from llm_feature_gen import summarize_feature_completeness
 
 
 def test_summarize_feature_completeness_offline():
