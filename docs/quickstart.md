@@ -72,3 +72,4 @@ generate_features_from_tabular(
     label_column="label",
 )
 ```
+When `label_column` is passed, it must exist in each tabular file (otherwise a `ValueError` is raised instead of silently falling back to the folder name); omit `label_column` if you want to use the class subfolder name as `Class`.
