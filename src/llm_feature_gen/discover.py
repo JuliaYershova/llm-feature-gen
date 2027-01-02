@@ -713,10 +713,13 @@ def discover_features_from_tabular(
     def load_file(file_path: Path):
         suffix = file_path.suffix.lower()
         if suffix == ".csv":
+            # Only empty cells should disappear in dropna() below. "NA" and
+            # digit strings such as "004" are valid provider inputs.
+            options = dict(dtype={text_column: "string"}, keep_default_na=False, na_values=[""])
             try:
-                return pd.read_csv(file_path)
-            except:
-                return pd.read_csv(file_path, sep=";")
+                return pd.read_csv(file_path, **options)
+            except ValueError:
+                return pd.read_csv(file_path, sep=";", **options)
         elif suffix in [".xlsx", ".xls"]:
             return pd.read_excel(file_path)
         elif suffix == ".parquet":

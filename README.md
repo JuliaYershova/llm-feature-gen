@@ -378,6 +378,9 @@ generate_features_from_images(
 
 ### Tabular Data
 
+CSV discovery preserves leading zeros and literal `NA` or `NULL` in the
+selected text column. Empty text fields are skipped.
+
 ```python
 from llm_feature_gen import discover_features_from_tabular, generate_features_from_tabular
 

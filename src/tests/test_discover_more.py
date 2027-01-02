@@ -532,7 +532,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     calls = []
 
-    def fake_read_csv(path, sep=","):
+    def fake_read_csv(path, sep=",", **kwargs):
         calls.append(("csv", sep))
         if sep == ",":
             raise ValueError("fallback")
@@ -577,7 +577,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     subdir = folder / "subdir"
     subdir.mkdir()
-    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",": pd.DataFrame({"text": ["kept"]}))
+    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",", **kwargs: pd.DataFrame({"text": ["kept"]}))
     result = discover_mod.discover_features_from_tabular(
         file_or_folder=folder,
         text_column="text",
@@ -591,7 +591,7 @@ def test_discover_tabular_supports_multiple_formats_and_validation(tmp_path: Pat
 
     single = tmp_path / "single.csv"
     single.write_text("placeholder", encoding="utf-8")
-    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",": pd.DataFrame({"other": ["x"]}))
+    monkeypatch.setattr(pd, "read_csv", lambda path, sep=",", **kwargs: pd.DataFrame({"other": ["x"]}))
     with pytest.raises(ValueError):
         discover_mod.discover_features_from_tabular(single, text_column="text", provider=TextProvider())
 
@@ -712,3 +712,33 @@ def test_custom_prompt_without_placeholders_rejects_options_it_cannot_apply(tmp_
             file_or_folder=csv_path, text_column="text", prompt="plain custom prompt",
             provider=TextProvider(), num_classes=4,
         )
+
+
+@pytest.mark.parametrize("values", [["004", "008"], ["MX", "NA", "NULL", "US"]])
+def test_csv_discovery_preserves_literal_text(tmp_path, monkeypatch, values):
+    import os
+
+    path = tmp_path / "sample.csv"
+    path.write_text("id,review\n0,\n" + "".join(
+        f"{i},{value}\n" for i, value in enumerate(values, 1)
+    ), encoding="utf-8")
+    captured = []
+
+    def capture(texts_or_file, **kwargs):
+        captured.extend(texts_or_file)
+        return {}
+
+    monkeypatch.setattr(discover_mod, "discover_features_from_texts", capture)
+    discover_mod.discover_features_from_tabular(path, "review", provider=TextProvider())
+
+    if os.environ.get("CHECK_ROWFOX") == "1":
+        from rowfox.core import compare_files
+
+        # Reconcile the provider input by position, including dropped values.
+        expected, actual = tmp_path / "expected.csv", tmp_path / "actual.csv"
+        for target, texts in ((expected, values), (actual, captured)):
+            pd.DataFrame({"review": texts}).to_csv(target, index_label="position")
+        report = compare_files(str(expected), str(actual), "position", [])
+        assert report["status"] == "PASS", report["findings"]
+
+    assert captured == values
